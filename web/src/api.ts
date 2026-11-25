@@ -7,6 +7,8 @@
  * thrown as ApiError.
  */
 
+import { BASE, HUB } from './studio';
+
 export interface FieldError {
   location: string;
   message: string;
@@ -52,7 +54,7 @@ export async function api<T>(path: string, method: Method = 'GET', body?: unknow
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
-  const response = await fetch(`/api/v1${path}`, {
+  const response = await fetch(`${BASE}/api/v1${path}`, {
     method,
     headers,
     credentials: 'same-origin',
@@ -63,7 +65,9 @@ export async function api<T>(path: string, method: Method = 'GET', body?: unknow
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const problem = (data && typeof data === 'object' ? data : null) as Record<string, unknown> | null;
-    if (response.status === 401 && !path.startsWith('/auth/')) onSignedOut?.();
+    // Behind StudioHub, reloading takes the browser through the hub's sign-in.
+    if (response.status === 401 && HUB) location.reload();
+    else if (response.status === 401 && !path.startsWith('/auth/')) onSignedOut?.();
     throw new ApiError(response.status, problem);
   }
   return data as T;
@@ -137,6 +141,8 @@ export interface AdminAccount {
 
 export interface AuthStatus {
   setup_required: boolean;
+  /** Behind StudioHub: it signs people in and looks after accounts and people. */
+  hub?: boolean;
   user: Session | null;
   /** Who can sign up: closed, by the administrator's invitation, or open to anyone. */
   signup: 'closed' | 'invite' | 'open';
@@ -301,7 +307,7 @@ export async function upload<T>(path: string, file: File): Promise<T> {
   form.append('file', file);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-  const response = await fetch(`/api/v1${path}`, { method: 'POST', body: form, headers, credentials: 'same-origin' });
+  const response = await fetch(`${BASE}/api/v1${path}`, { method: 'POST', body: form, headers, credentials: 'same-origin' });
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, (data ?? null) as Record<string, unknown> | null);
   return data as T;
@@ -478,7 +484,7 @@ export interface DomainCheck {
 export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-  const response = await fetch(`/api/v1${path}`, { method: 'POST', body: form, headers, credentials: 'same-origin' });
+  const response = await fetch(`${BASE}/api/v1${path}`, { method: 'POST', body: form, headers, credentials: 'same-origin' });
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, (data ?? null) as Record<string, unknown> | null);
   return data as T;

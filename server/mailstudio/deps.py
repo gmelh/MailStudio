@@ -82,8 +82,15 @@ def identify(
     if known is not _UNSET:
         return known  # type: ignore[return-value]
     who: Principal | None = None
+    hub_account = getattr(request.state, "hub_account_id", None)
     if authorization:
         who = authenticate(main, authorization)
+        if hub_account is not None and who.account_id != hub_account:
+            raise ProblemError(401, "unauthorized", "Invalid API key", "That key is for another account.")
+    elif hub_account is not None:
+        from .hub import principal
+
+        who = principal(request, main)  # behind StudioHub: whoever the gateway says
     else:
         who = session_principal(request, main, ms_session, x_csrf_token)
     request.state.principal = who
@@ -128,7 +135,14 @@ def get_public_db(request: Request, main: MainDb) -> Iterator[sqlite3.Connection
     a single-account install. Suspended accounts still let people unsubscribe."""
     settings: Settings = request.app.state.settings
     raw = request.path_params.get("account_id")
-    account_id = tenancy.account_id_from(raw) if raw else tenancy.legacy_account(settings)
+    hub_account: str | None = getattr(request.state, "hub_account_id", None)
+    if hub_account is not None:
+        # Behind StudioHub the gateway names the account; an /a/<id> address must agree.
+        if raw and raw != hub_account:
+            raise ProblemError(404, "not-found", "Not found", "This address doesn't belong to this account.")
+        account_id: str | None = hub_account
+    else:
+        account_id = tenancy.account_id_from(raw) if raw else tenancy.legacy_account(settings)
     if account_id is None:
         raise ProblemError(404, "not-found", "Not found", "This address doesn't belong to any account.")
     tenancy.get(main, account_id)

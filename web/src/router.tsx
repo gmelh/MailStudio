@@ -5,6 +5,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { appPath, BASE } from './studio';
 
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
@@ -26,9 +27,9 @@ export function onLeave(guard: LeaveGuard): () => void {
 
 /** Go to `to` within the app, once any `onLeave` guard has finished. */
 export function navigate(to: string, { replace = false } = {}): void {
-  if (to === location.pathname + location.search) return;
+  if (to === appPath(location.pathname) + location.search) return;
   const go = () => {
-    history[replace ? 'replaceState' : 'pushState'](null, '', to);
+    history[replace ? 'replaceState' : 'pushState'](null, '', BASE + to);
     notify();
   };
   const guard = leaveGuard;
@@ -41,9 +42,9 @@ export function navigate(to: string, { replace = false } = {}): void {
 }
 
 export function usePath(): string {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(appPath(location.pathname));
   useEffect(() => {
-    const update = () => setPath(location.pathname);
+    const update = () => setPath(appPath(location.pathname));
     listeners.add(update);
     return () => {
       listeners.delete(update);
@@ -81,7 +82,7 @@ export function Link({ href, children, ...rest }: LinkProps) {
     navigate(href);
   };
   return (
-    <a href={href} onClick={onClick} {...rest}>
+    <a href={BASE + href} onClick={onClick} {...rest}>
       {children}
     </a>
   );

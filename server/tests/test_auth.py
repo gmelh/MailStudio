@@ -23,6 +23,7 @@ def set_up(client: TestClient) -> str:
 def test_first_run_setup_happens_once(client: TestClient) -> None:
     assert client.get("/api/v1/auth/status").json() == {
         "setup_required": True,
+        "hub": False,
         "user": None,
         "signup": "closed",
         "email": False,

@@ -63,6 +63,11 @@ def legacy_account(settings: Settings) -> str | None:
 
 
 def place(settings: Settings, account_id: str) -> Place:
+    if settings.hub:
+        from .hub import known_name
+
+        known_name(settings, account_id)  # its folder is named after the hub account
+        return settings.place(account_id)
     return settings.place(account_id, legacy=account_id == legacy_account(settings))
 
 

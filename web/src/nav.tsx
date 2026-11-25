@@ -9,13 +9,15 @@ import { api, type Session, type SetupStatus } from './api';
 import { Link, navigate, usePath } from './router';
 import { useIsOwner, useSession } from './session';
 import { useTheme } from './theme';
+import { HUB } from './studio';
 
 export const NAV = [
   { href: '/campaigns', label: 'Campaigns' },
   { href: '/contacts', label: 'Contacts' },
   { href: '/lists', label: 'Lists' },
   { href: '/settings', label: 'Settings', owners: true },
-  { href: '/users', label: 'Users' },
+  // Behind StudioHub, people are looked after in the hub.
+  ...(HUB ? [] : [{ href: '/users', label: 'Users' }]),
 ];
 
 /** Fired when a setup step may have changed, so the reminder's count updates. */
@@ -55,18 +57,23 @@ export function AppBar() {
       {owner && <SetupNudge active={path === '/setup'} />}
       <div class="app-bar__user">
         <AccountMenu />
-        <Link href="/account" class={`app-bar__link${path === '/account' ? ' is-active' : ''}`}
-              aria-current={path === '/account' ? 'page' : undefined}>
-          {session.user.name || session.user.email}
-        </Link>
+        {!HUB && (
+          <Link href="/account" class={`app-bar__link${path === '/account' ? ' is-active' : ''}`}
+                aria-current={path === '/account' ? 'page' : undefined}>
+            {session.user.name || session.user.email}
+          </Link>
+        )}
         <button type="button" class="app-bar__link app-bar__button" onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
           {theme === 'dark' ? '☀' : '☾'}
         </button>
-        <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>
-          Log out
-        </button>
+        {/* Behind StudioHub, its bar has the account menu and Sign out. */}
+        {!HUB && (
+          <button type="button" class="app-bar__link app-bar__button" onClick={() => void signOut()}>
+            Log out
+          </button>
+        )}
       </div>
     </header>
   );

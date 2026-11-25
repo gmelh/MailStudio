@@ -104,9 +104,21 @@ def _session_me(main: sqlite3.Connection, token: str) -> dict[str, Any]:
 @router.get("/status", summary="Is setup needed, and who is logged in?")
 def status(conn: MainDb, request: Request, ms_session: SessionCookie = None) -> dict[str, Any]:
     """Public. The web app calls this first to choose between the setup, login and main screens."""
+    if getattr(request.state, "hub_account_id", None) is not None:
+        from ..hub import principal
+
+        person = principal(request, conn)
+        return {
+            "setup_required": False,
+            "hub": True,
+            "user": me_for(conn, person.id, person.csrf_token or "", person.account_id) if person else None,
+            "signup": "closed",
+            "email": registration.email_ready(conn),
+        }
     session = accounts.load_session(conn, ms_session) if ms_session else None
     return {
         "setup_required": accounts.user_count(conn) == 0,
+        "hub": False,
         "user": me_for(conn, session.user_id, session.csrf_token, session.account_id) if session else None,
         "signup": registration.mode(conn),
         "email": registration.email_ready(conn),

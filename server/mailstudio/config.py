@@ -7,6 +7,7 @@ variables. Override with MAILSTUDIO_* variables where needed.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +41,14 @@ class Place:
         return self.folder / "assets"
 
 
+HUB_ACCOUNT_NAMES: dict[str, str] = {}
+"""Behind StudioHub: each account's username (its folder name), by account id. Filled from the
+main database as accounts are first used (hub.ensure_account, tenancy.place)."""
+
+ACCOUNT_NAME = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+"""StudioHub account usernames: lowercase letters, digits and hyphens, DNS-safe."""
+
+
 def valid_account_id(value: str) -> str:
     if not (value.startswith("acc_") and value[4:].isalnum() and len(value) <= 40):
         raise ValueError(f"Not an account id: {value!r}")
@@ -65,6 +74,30 @@ class Settings:
     run_worker: bool = False
     """Run the sending worker inside the web process (on by default for `mailstudio serve`)."""
 
+    # ------------------------------------------------------------------ behind StudioHub
+
+    hub: bool = False
+    """Run behind StudioHub (STUDIO_HUB=on): StudioHub signs people in and says what role they
+    have; its accounts are MailStudio's accounts. See hub.py."""
+
+    hub_root: Path | None = None
+    """Behind StudioHub: the data folder it shares with every app. Each account's MailStudio
+    data goes in `<hub_root>/<account>/mail/`; data_dir is then `<hub_root>/_apps/mail/`, for
+    the main database (people, accounts, API keys) and backups."""
+
+    base_path: str = ""
+    """Where the hub serves the app, e.g. /mail (STUDIO_BASE_PATH)."""
+
+    hub_url: str = ""
+    """The hub's internal address (STUDIO_HUB_URL), for its keys and the user list."""
+
+    app_credential: str = ""
+    """This install's credential for the hub's API (STUDIO_APP_CREDENTIAL)."""
+
+    gateway_ips: tuple[str, ...] = ()
+    """The gateway's addresses (STUDIO_GATEWAY_IPS): the only ones whose X-Studio-* headers,
+    and X-Forwarded-For, are believed."""
+
     @property
     def secure_cookies(self) -> bool:
         return self.base_url.startswith("https://")
@@ -85,6 +118,15 @@ class Settings:
 
     def place(self, account_id: str, *, legacy: bool = False) -> Place:
         base = self.base_url.rstrip("/")
+        if self.hub and self.hub_root is not None:
+            # The hub's account folder, by its username. The gateway says which account a
+            # request is for, so public links need no /a/<account id>.
+            name = HUB_ACCOUNT_NAMES[valid_account_id(account_id)]
+            return Place(
+                account_id=account_id,
+                folder=self.hub_root / name / "mail",
+                public_base=base.replace("{account}", name),
+            )
         return Place(
             account_id=account_id,
             folder=self.accounts_dir / valid_account_id(account_id),
@@ -97,8 +139,18 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        data = Path(os.environ.get("MAILSTUDIO_DATA_DIR", "./data")).resolve()
+        hub = os.environ.get("STUDIO_HUB", "off").strip().lower() in ("on", "1", "true", "yes")
         return cls(
-            data_dir=Path(os.environ.get("MAILSTUDIO_DATA_DIR", "./data")).resolve(),
+            data_dir=data / "_apps" / "mail" if hub else data,
+            hub=hub,
+            hub_root=data if hub else None,
+            base_path=os.environ.get("STUDIO_BASE_PATH", "").strip().rstrip("/"),
+            hub_url=os.environ.get("STUDIO_HUB_URL", "").strip().rstrip("/"),
+            app_credential=os.environ.get("STUDIO_APP_CREDENTIAL", "").strip(),
+            gateway_ips=tuple(
+                ip.strip() for ip in os.environ.get("STUDIO_GATEWAY_IPS", "").split(",") if ip.strip()
+            ),
             base_url=os.environ.get("MAILSTUDIO_BASE_URL", "http://localhost:8080").rstrip("/"),
             sections_dir=Path(os.environ.get("MAILSTUDIO_SECTIONS_DIR", str(_REPO_SECTIONS))).resolve(),
             web_dir=Path(os.environ.get("MAILSTUDIO_WEB_DIR", str(_REPO_WEB))).resolve(),

@@ -38,7 +38,11 @@ _IMG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 _ATTR = re.compile(r'([a-zA-Z-]+)="([^"]*)"')
 _SECTION = re.compile(r'class="ms-s-([A-Za-z0-9_-]+)')
 _BACKGROUND = re.compile(r"""background="(https?://[^"]+)"|url\(['"]?(https?://[^'")]+)['"]?\)""")
-_OWN_ASSET = re.compile(r'https?://[^/"\'\s>]+(/assets/(ast_[0-9A-Z]{26})\.(?:jpg|png|gif))')
+# The account's images may be under a path: /a/<account id>/assets/…, or /mail/assets/…
+# behind StudioHub.
+_OWN_ASSET = re.compile(
+    r'https?://[^/"\'\s>]+(?:/[A-Za-z0-9._~-]+)*?(/assets/(ast_[0-9A-Z]{26})\.(?:jpg|png|gif))'
+)
 
 PLACEHOLDER_ALTS = {
     "",
