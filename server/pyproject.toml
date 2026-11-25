@@ -1,6 +1,6 @@
 [project]
 name = "mailstudio"
-version = "0.8.1"
+version = "0.9.1"
 description = "Self-hosted email campaigns without the marketing machinery"
 readme = "README.md"
 license = "MIT"
@@ -33,7 +33,7 @@ build-backend = "setuptools.build_meta"
 include = ["mailstudio*"]
 
 [tool.setuptools.package-data]
-mailstudio = ["migrations/*.sql"]
+mailstudio = ["migrations/*.sql", "migrations_main/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -14,6 +14,7 @@ from mailstudio.config import Settings
 from mailstudio.db import connect, transaction
 from mailstudio.providers import Outcome, Result
 from mailstudio.repositories import settings as settings_repo
+from tests.conftest import account_db
 
 Headers = dict[str, str]
 
@@ -201,7 +202,7 @@ def test_forged_swapped_and_expired_links(
     contact_id, _, _ = url.removeprefix("/c/").split(".")
 
     assert client.post(url[:-2] + "xx").status_code == 400
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     with transaction(conn):
         secret = settings_repo.secret_key(conn)
     unsubscribe_token = tokens.make(secret, contact_id, list_id)  # right IDs, wrong purpose

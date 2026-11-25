@@ -23,9 +23,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from . import mailer, tokens
-from .config import Settings as AppSettings
+from .config import Place
 from .db import connect, transaction
-from .deps import Db
+from .deps import PublicDb as Db
+from .deps import place_of
 from .document import Brand
 from .providers import Outcome, ProviderUnavailable, configured_provider
 from .repositories import contacts, lists, settings, suppressions
@@ -240,7 +241,7 @@ async def signup(list_id: str, request: Request, conn: Db, background: Backgroun
             consent = ConsentIn.model_validate({"source": source, "ip": ip})
             lists.subscribe(conn, list_id, contact_id, consent, resubscribe=True)
     if send_to:
-        background.add_task(send_confirmation, request.app.state.settings, list_id, send_to)
+        background.add_task(send_confirmation, place_of(request), list_id, send_to)
     return thanks()
 
 
@@ -329,9 +330,9 @@ def confirmation_email(brand: Brand, business: Business, list_name: str, url: st
     return ConfirmationEmail(subject=subject, html=markup, text=text)
 
 
-def send_confirmation(app: AppSettings, list_id: str, contact_id: str) -> bool:
+def send_confirmation(where: Place, list_id: str, contact_id: str) -> bool:
     """Runs after the response is sent, with its own connection. Returns whether it was sent."""
-    conn = connect(app.database_path)
+    conn = connect(where.database_path)
     try:
         with transaction(conn):
             secret = settings.secret_key(conn)
@@ -345,7 +346,7 @@ def send_confirmation(app: AppSettings, list_id: str, contact_id: str) -> bool:
                 "No sender address in Settings, so the confirmation to %s wasn't sent", contact["email"]
             )
             return False
-        url = f"{app.base_url}/c/{tokens.make_confirm(secret, contact_id, list_id)}"
+        url = f"{where.public_base}/c/{tokens.make_confirm(secret, contact_id, list_id)}"
         email = confirmation_email(
             settings.get_group(conn, "brand", Brand),
             settings.get_group(conn, "business", Business),

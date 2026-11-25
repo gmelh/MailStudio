@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from mailstudio.config import Settings
 from mailstudio.worker import Worker
+from tests.conftest import default_account
 from tests.test_sending import (  # the sending harness
     Clock,
     FakeProvider,
@@ -41,7 +42,9 @@ def make_worker(settings: Settings) -> Iterator[Callable[[Any], Worker]]:
     workers: list[Worker] = []
 
     def make(provider: Any) -> Worker:
-        worker = Worker(settings, lambda _: provider, clock=Clock(), sleep=lambda _: None)
+        worker = Worker(
+            settings, lambda _: provider, default_account(settings), clock=Clock(), sleep=lambda _: None
+        )
         workers.append(worker)
         return worker
 

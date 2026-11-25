@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
-import { api, type Session } from '../api';
+import { api, type AuthStatus, type Session } from '../api';
 import { Brand } from '../nav';
+import { Link } from '../router';
 import { Button, Field, Notice, useSubmit } from '../ui';
 
-export function Login({ onDone }: { onDone: (session: Session) => void }) {
+export function Login({ onDone, status }: { onDone: (session: Session) => void; status: AuthStatus }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { busy, error, onSubmit } = useSubmit(async () => {
@@ -28,9 +29,16 @@ export function Login({ onDone }: { onDone: (session: Session) => void }) {
         <Button type="submit" variant="primary" busy={busy}>
           Log in
         </Button>
-        <p class="muted small">
-          Locked out? Someone with access to the server can run <code>mailstudio reset-password --email you@…</code>
-        </p>
+        {status.email ? (
+          <p class="muted small"><Link href="/forgot">Forgotten your password?</Link></p>
+        ) : (
+          <p class="muted small">
+            Locked out? Someone with access to the server can run <code>mailstudio reset-password --email you@…</code>
+          </p>
+        )}
+        {status.signup === 'open' && (
+          <p class="muted small">New here? <Link href="/register">Create an account</Link></p>
+        )}
       </form>
     </main>
   );

@@ -17,3 +17,8 @@ export function useSession(): SessionContextValue {
   if (!value) throw new Error('useSession() used outside a signed-in screen');
   return value;
 }
+
+/** Owners run the account: its settings, sending service, domain and people. */
+export function useIsOwner(): boolean {
+  return useSession().session.account?.role === 'owner';
+}

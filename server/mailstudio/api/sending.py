@@ -13,9 +13,8 @@ from pydantic import Field
 
 from .. import aws_setup, bounces, esp, notifications, ses
 from .. import domain as domain_checks
-from ..config import Settings as AppSettings
 from ..db import now, transaction
-from ..deps import Db, ReadKey, WriteKey
+from ..deps import Db, OwnerKey, ReadKey, place_of
 from ..errors import ProblemError
 from ..providers import ProviderUnavailable, smtp_sending_allowed
 from ..repositories import settings
@@ -104,7 +103,7 @@ def bounce_status(conn: Db, provider: str, base_url: str) -> str:
 
 @router.get("/account", summary="Sending service and its status")
 def sending_account(request: Request, conn: Db, _: ReadKey) -> dict[str, Any]:
-    base_url = request.app.state.settings.base_url
+    base_url = place_of(request).public_base
     active = settings.active_provider(conn)
     if active == "ses":
         return _ses_account(conn, base_url)
@@ -260,7 +259,7 @@ def run_check(conn: Db, provider: str) -> str:
 
 
 @router.post("/check", summary="Check the sending service's connection")
-def check_connection(conn: Db, _: WriteKey) -> dict[str, Any]:
+def check_connection(conn: Db, _: OwnerKey) -> dict[str, Any]:
     """Tries the chosen service's saved credentials (and, for SMTP relays, the bounce
     mailbox) and says what to fix. The result also ticks off the setup checklist."""
     active = settings.active_provider(conn)
@@ -281,7 +280,7 @@ def last_check_ok(conn: Db, provider: str) -> bool:
 
 
 @router.post("/domain", summary="Set up a sending domain")
-def add_domain(body: DomainIn, conn: Db, _: WriteKey) -> dict[str, Any]:
+def add_domain(body: DomainIn, conn: Db, _: OwnerKey) -> dict[str, Any]:
     """With Amazon SES, registers the domain with SES and returns the DNS records to add.
     Other services verify domains in their own dashboards, so this checks DMARC and SPF.
     Safe to repeat."""
@@ -322,21 +321,21 @@ def _notification_status(config: SesSettings, base_url: str) -> str:
 
 
 @router.post("/notifications", summary="Set up bounce and complaint notifications")
-def setup_notifications(request: Request, conn: Db, _: WriteKey) -> dict[str, Any]:
+def setup_notifications(request: Request, conn: Db, _: OwnerKey) -> dict[str, Any]:
     """Creates an SNS topic and an SES configuration set in your AWS account, saves them
     in Settings, and subscribes this install's /webhooks/ses. Safe to repeat. Needs
     this install on https:// (SNS only delivers to valid HTTPS addresses)."""
-    app: AppSettings = request.app.state.settings
+    base = place_of(request).public_base
     config = settings.get_group(conn, "ses", SesSettings)
     if not config.configured:
         raise ProblemError(409, "ses-not-connected", "Amazon SES isn't connected", "Connect it first.")
-    if not app.base_url.startswith("https://"):
+    if not base.startswith("https://"):
         raise ProblemError(
             422,
             "needs-https",
             "This MailStudio isn't on https://",
             "Amazon only sends notifications to secure (https://) addresses. The installer sets this up; "
-            f"this install's address is {app.base_url}.",
+            f"this install's address is {base}.",
         )
     try:
         clients = aws_setup.Clients(config)
@@ -348,7 +347,7 @@ def setup_notifications(request: Request, conn: Db, _: WriteKey) -> dict[str, An
         )
         with transaction(conn):
             settings.put_group(conn, "ses", updated)
-        aws_setup.subscribe(clients, topic, _webhook(app.base_url))
+        aws_setup.subscribe(clients, topic, _webhook(base))
     except ClientError as exc:
         error = exc.response.get("Error", {})
         hint = (
@@ -364,7 +363,7 @@ def setup_notifications(request: Request, conn: Db, _: WriteKey) -> dict[str, An
     return {
         "topic_arn": topic,
         "configuration_set": aws_setup.CONFIGURATION_SET,
-        "status": _notification_status(updated, app.base_url),
+        "status": _notification_status(updated, base),
     }
 
 

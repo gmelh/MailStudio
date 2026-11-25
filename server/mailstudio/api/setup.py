@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from .. import aws_setup, ses
 from .. import domain as domain_checks
 from ..config import Settings as AppSettings
-from ..deps import Db, ReadKey
+from ..deps import Db, ReadKey, place_of
 from ..providers import ProviderUnavailable
 from ..repositories import settings
 from ..repositories.settings import Business, Sender, SesSettings
@@ -50,7 +50,9 @@ def setup_status(request: Request, conn: Db, _: ReadKey) -> dict[str, Any]:
                 done["domain"] = bool(identity and identity.verified and identity.dkim_status == "SUCCESS")
             if config.notification_topic_arn:
                 status = aws_setup.subscription_status(
-                    aws_setup.Clients(config), config.notification_topic_arn, f"{app.base_url}/webhooks/ses"
+                    aws_setup.Clients(config),
+                    config.notification_topic_arn,
+                    f"{place_of(request).public_base}/webhooks/ses",
                 )
                 done["notifications"] = status == "confirmed"
         except (ClientError, BotoCoreError, ProviderUnavailable):
@@ -60,7 +62,9 @@ def setup_status(request: Request, conn: Db, _: ReadKey) -> dict[str, Any]:
         if domain:
             records = domain_checks.check(domain, None, active)
             done["domain"] = bool(domain_checks.summary(domain, None, records, active)["ready"])
-        done["notifications"] = sending.bounce_status(conn, active, app.base_url) == "confirmed"
+        done["notifications"] = (
+            sending.bounce_status(conn, active, place_of(request).public_base) == "confirmed"
+        )
 
     return {
         "steps": [{"key": key, "done": done[key]} for key in steps],

@@ -3,6 +3,8 @@
 import { useState } from 'preact/hooks';
 import { api, type DomainCheck, type SendingAccount, type Settings } from '../api';
 import { Button, Checkbox, CopyText, describe, Field, Loading, Notice, PageHeader, Select, TextArea, useLoad, useSubmit } from '../ui';
+import { useIsOwner } from '../session';
+import { AccountCard } from './Accounts';
 import { BounceCard, providerName, SendingServiceCard } from './SendingService';
 
 const SES_REGIONS: Array<[string, string]> = [
@@ -22,13 +24,27 @@ const SES_REGIONS: Array<[string, string]> = [
 ];
 
 export function SettingsPage() {
+  const owner = useIsOwner();
+  if (!owner) {
+    return (
+      <>
+        <PageHeader title="Settings" />
+        <Notice>Only this account’s owners can change its settings. Ask one of them (they’re listed under Users).</Notice>
+      </>
+    );
+  }
+  return <OwnerSettings />;
+}
+
+function OwnerSettings() {
   const [settings, reload] = useLoad(() => api<Settings>('/settings'));
   return (
     <>
-      <PageHeader title="Settings" intro="Your business details and how MailStudio sends email." />
+      <PageHeader title="Settings" intro="This account, your business details and how MailStudio sends email." />
       <Loading result={settings}>
         {() => settings.state === 'ready' && (
           <div class="settings">
+            <AccountCard />
             <BusinessCard settings={settings.data} />
             <SenderCard settings={settings.data} />
             <SendingServiceCard settings={settings.data} onSaved={reload}
@@ -42,7 +58,7 @@ export function SettingsPage() {
               <h2>Brand</h2>
               <p class="muted">Colours, fonts and logo are set in the email editor: open a campaign, choose “Brand & style”,
                 then “Use as default brand”. New campaigns start with it.</p>
-              <p class="muted small">This MailStudio's address: <code>{settings.data.base_url}</code></p>
+              <p class="muted small">This account's public pages: <code>{settings.data.public_base}</code></p>
             </section>
           </div>
         )}
@@ -159,7 +175,7 @@ export function SesCard({ settings, onSaved, embedded }: { settings: Settings; o
         <summary>Advanced: notifications set up by hand</summary>
         <div class="form">
           <p class="muted small">“Bounces and spam reports” below sets these up for you. To do it by hand instead: have SES publish
-            events to an SNS topic, subscribe <code>{settings.base_url}/webhooks/ses</code> to it (HTTPS), and enter the topic here.</p>
+            events to an SNS topic, subscribe <code>{settings.public_base}/webhooks/ses</code> to it (HTTPS), and enter the topic here.</p>
           <Field label="SNS topic ARN" value={topic} onValue={setTopic} placeholder="arn:aws:sns:ap-southeast-2:123456789012:ses-notifications" />
           <Field label="Configuration set (optional)" value={configSet} onValue={setConfigSet} />
         </div>

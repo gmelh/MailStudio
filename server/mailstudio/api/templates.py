@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from .. import gallery, render
 from ..config import Settings as AppSettings
-from ..deps import Db, ReadKey
+from ..deps import Db, ReadKey, place_of
 from ..document import Document, check_sections
 from ..errors import ProblemError, not_found
 from ..repositories import campaigns
@@ -78,7 +78,7 @@ def preview_template(body: TemplatePreview, request: Request, conn: Db, _: ReadK
         preheader=body.template.preheader,
         business=_business(conn),
         scheme=body.scheme,
-        asset_base=_app(request).base_url,
+        asset_base=place_of(request).public_base,
     )
     return _personalised(conn, request, rendered, None)
 

@@ -35,7 +35,7 @@ provider's snapshots): a backup on the same server doesn't help if the server is
   .env          your address and the image version (edit, then `mailstudio restart`)
   compose.yml   the two containers: MailStudio and Caddy (rewritten by the installer)
   Caddyfile     HTTPS settings (rewritten by the installer)
-  data/         the database and uploaded images
+  data/         logins (mailstudio.db) and each account's data and images (accounts/)
   backups/      daily backups
 ```
 

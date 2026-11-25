@@ -45,7 +45,10 @@ Phase 1 (sending core), done:
 
 Phase 2 (web app and v1.0):
 
-- [x] Accounts: first-run setup, login, sessions with CSRF protection, users, password change
+- [x] Logins: first-run setup, login, sessions with CSRF protection, password change
+- [x] Accounts: several separate mailing setups on one install, each in its own folder, with owners and users;
+      an account switcher, and an administrator's list of every account
+- [x] Sign-up (closed, by invitation or open), email confirmation, forgotten passwords, and invitations by email
 - [x] App shell: navigation, read-only campaigns, contacts and lists, light and dark themes
 - [x] Editor in the app: shared sections, live preview, image uploads, dark mode, style presets, formatting, autosave
 - [x] Everyday screens: contacts, lists, import, campaigns, send flow, reports, settings

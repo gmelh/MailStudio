@@ -45,7 +45,7 @@ export function onSessionEnded(handler: () => void): void {
   onSignedOut = handler;
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export async function api<T>(path: string, method: Method = 'GET', body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -78,16 +78,70 @@ export interface User {
   name: string;
   created_at: string;
   last_login_at: string | null;
+  /** Runs the install: sees every account. */
+  is_admin: boolean;
+}
+
+export type Role = 'owner' | 'user';
+
+/** An account someone can open, with their role in it. */
+export interface AccountSummary {
+  id: string;
+  name: string;
+  status: 'active' | 'suspended';
+  role: Role;
 }
 
 export interface Session {
   user: User;
   csrf_token: string;
+  /** Every account they belong to, by name. */
+  accounts: AccountSummary[];
+  /** The one that's open, if any. */
+  account: AccountSummary | null;
+}
+
+/** Someone in the open account. */
+export interface AccountMember {
+  id: string;
+  email: string;
+  name: string;
+  role: Role;
+  created_at: string;
+  last_login_at: string | null;
+}
+
+export interface AccountInfo {
+  id: string;
+  name: string;
+  status: 'active' | 'suspended';
+  created_at: string;
+  role: Role;
+  public_base: string;
+  people: number;
+}
+
+/** The administrator's view of an account. */
+export interface AdminAccount {
+  id: string;
+  name: string;
+  status: 'active' | 'suspended';
+  created_at: string;
+  owners: string[];
+  people: number;
+  contacts: number;
+  campaigns: number;
+  bytes: number;
+  public_base: string;
 }
 
 export interface AuthStatus {
   setup_required: boolean;
   user: Session | null;
+  /** Who can sign up: closed, by the administrator's invitation, or open to anyone. */
+  signup: 'closed' | 'invite' | 'open';
+  /** Whether the install's own email is set up (for sign-up and password resets). */
+  email: boolean;
 }
 
 export interface Page<T> {
@@ -355,6 +409,8 @@ export interface Settings {
     imap_host: string; imap_port: number; imap_username: string; password_set: boolean; imap_password_set: boolean;
   };
   base_url: string;
+  /** Where this account's public pages are: sign-up forms, unsubscribe, webhooks. */
+  public_base: string;
 }
 
 export type ProviderName = 'postmark' | 'mailgun' | 'smtp2go' | 'authsmtp' | 'smtp' | 'ses';

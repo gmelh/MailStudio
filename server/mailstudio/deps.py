@@ -17,18 +17,102 @@ from fastapi import Cookie, Depends, Header, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
+from . import tenancy
 from .accounts import SESSION_COOKIE, load_session
 from .auth import ALL_SCOPES, ApiKey, Principal, authenticate, check_scope
-from .config import Settings
+from .config import Place, Settings
 from .db import connect, now, transaction
 from .errors import ProblemError
 
 IDEMPOTENCY_TTL = timedelta(hours=24)
 
 
-def get_db(request: Request) -> Iterator[sqlite3.Connection]:
+def get_main(request: Request) -> Iterator[sqlite3.Connection]:
+    """The main database: logins, sessions, accounts, API keys."""
     settings: Settings = request.app.state.settings
     conn = connect(settings.database_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+MainDb = Annotated[sqlite3.Connection, Depends(get_main)]
+
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+_UNSET = object()
+
+
+def session_principal(
+    request: Request, conn: sqlite3.Connection, token: str | None, csrf: str | None
+) -> Principal | None:
+    """The logged-in person, or None. Changes made with a session cookie must also
+    carry the session's CSRF token, so other websites can't act on someone's behalf.
+    `conn` is the main database."""
+    if not token:
+        return None
+    session = load_session(conn, token)
+    if session is None:
+        return None
+    if request.method not in _SAFE_METHODS and not (csrf and hmac.compare_digest(csrf, session.csrf_token)):
+        raise ProblemError(403, "csrf", "Missing security token", "Reload the page and try again.")
+    account_id = session.account_id
+    role = tenancy.role_of(conn, session.user_id, account_id) if account_id else None
+    return Principal(
+        session.user_id,
+        session.name or session.email,
+        ALL_SCOPES,
+        "user",
+        session.csrf_token,
+        account_id=account_id if role else None,
+        role=role or "user",
+        is_admin=session.is_admin,
+    )
+
+
+def identify(
+    request: Request,
+    main: sqlite3.Connection,
+    authorization: str | None,
+    ms_session: str | None,
+    x_csrf_token: str | None,
+) -> Principal | None:
+    """Who is calling (an API key or a session), worked out once per request."""
+    known = getattr(request.state, "principal", _UNSET)
+    if known is not _UNSET:
+        return known  # type: ignore[return-value]
+    who: Principal | None = None
+    if authorization:
+        who = authenticate(main, authorization)
+    else:
+        who = session_principal(request, main, ms_session, x_csrf_token)
+    request.state.principal = who
+    return who
+
+
+def get_db(
+    request: Request,
+    main: MainDb,
+    authorization: Annotated[str | None, Header()] = None,
+    ms_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    x_csrf_token: Annotated[str | None, Header()] = None,
+) -> Iterator[sqlite3.Connection]:
+    """The open account's database: the API key's account, or the session's open account."""
+    who = identify(request, main, authorization, ms_session, x_csrf_token)
+    if who is None:
+        raise ProblemError(
+            401,
+            "unauthorized",
+            "Authentication required",
+            "Log in, or send an API key as `Authorization: Bearer <key>`.",
+        )
+    if who.account_id is None:
+        raise ProblemError(409, "no-account", "No account open", "Open or create an account first.")
+    tenancy.check_open(main, who.account_id)
+    settings: Settings = request.app.state.settings
+    where = tenancy.place(settings, who.account_id)
+    request.state.place = where
+    conn = connect(where.database_path)
     try:
         yield conn
     finally:
@@ -38,38 +122,54 @@ def get_db(request: Request) -> Iterator[sqlite3.Connection]:
 Db = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
-_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+def get_public_db(request: Request, main: MainDb) -> Iterator[sqlite3.Connection]:
+    """For public pages (unsubscribe, web versions, sign-up forms, webhooks): the account in
+    the address (/a/<account id>/...), or, for plain addresses, the account carried over from
+    a single-account install. Suspended accounts still let people unsubscribe."""
+    settings: Settings = request.app.state.settings
+    raw = request.path_params.get("account_id")
+    account_id = tenancy.account_id_from(raw) if raw else tenancy.legacy_account(settings)
+    if account_id is None:
+        raise ProblemError(404, "not-found", "Not found", "This address doesn't belong to any account.")
+    tenancy.get(main, account_id)
+    where = tenancy.place(settings, account_id)
+    request.state.place = where
+    conn = connect(where.database_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
-def session_principal(
-    request: Request, conn: sqlite3.Connection, token: str | None, csrf: str | None
-) -> Principal | None:
-    """The logged-in person, or None. Changes made with a session cookie must also
-    carry the session's CSRF token, so other websites can't act on someone's behalf."""
-    if not token:
-        return None
-    session = load_session(conn, token)
-    if session is None:
-        return None
-    if request.method not in _SAFE_METHODS and not (csrf and hmac.compare_digest(csrf, session.csrf_token)):
-        raise ProblemError(403, "csrf", "Missing security token", "Reload the page and try again.")
-    return Principal(session.user_id, session.name or session.email, ALL_SCOPES, "user", session.csrf_token)
+PublicDb = Annotated[sqlite3.Connection, Depends(get_public_db)]
+
+
+def place_of(request: Request) -> Place:
+    """The account the request is working in (after `Db` or `PublicDb`)."""
+    where: Place = request.state.place
+    return where
 
 
 def require(scope: str) -> Callable[..., ApiKey]:
-    def dependency(
-        request: Request,
-        conn: Db,
-        authorization: Annotated[str | None, Header()] = None,
-        ms_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
-        x_csrf_token: Annotated[str | None, Header()] = None,
-    ) -> ApiKey:
-        if not authorization:
-            person = session_principal(request, conn, ms_session, x_csrf_token)
-            if person is not None:
-                return person
-        key = authenticate(conn, authorization)
+    def dependency(request: Request, conn: Db) -> ApiKey:
+        key: ApiKey = request.state.principal
         check_scope(key, scope)
+        return key
+
+    return dependency
+
+
+def require_owner(scope: str) -> Callable[..., ApiKey]:
+    """Settings, the sending service, the domain and people: owners only (and API keys,
+    which owners make)."""
+
+    def dependency(request: Request, conn: Db) -> ApiKey:
+        key: ApiKey = request.state.principal
+        check_scope(key, scope)
+        if not key.is_owner:
+            raise ProblemError(
+                403, "owners-only", "Only the account's owners can do this", "Ask an owner of this account."
+            )
         return key
 
     return dependency
@@ -77,24 +177,34 @@ def require(scope: str) -> Callable[..., ApiKey]:
 
 def require_user(
     request: Request,
-    conn: Db,
+    main: MainDb,
     ms_session: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
     x_csrf_token: Annotated[str | None, Header()] = None,
 ) -> Principal:
-    """For things only a logged-in person may do, such as managing logins."""
-    person = session_principal(request, conn, ms_session, x_csrf_token)
-    if person is None:
+    """For things only a logged-in person may do, such as managing logins. An account
+    needn't be open."""
+    person = identify(request, main, None, ms_session, x_csrf_token)
+    if person is None or person.kind != "user":
         raise ProblemError(
             401, "unauthorized", "Please log in", "This needs a logged-in user, not an API key."
         )
     return person
 
 
+def require_admin(person: Annotated[Principal, Depends(require_user)]) -> Principal:
+    if not person.is_admin:
+        raise ProblemError(403, "admin-only", "Only the install's administrator can do this", None)
+    return person
+
+
 UserPrincipal = Annotated[Principal, Depends(require_user)]
+AdminPrincipal = Annotated[Principal, Depends(require_admin)]
 
 
 ReadKey = Annotated[ApiKey, Depends(require("read"))]
 WriteKey = Annotated[ApiKey, Depends(require("write"))]
+OwnerReadKey = Annotated[ApiKey, Depends(require_owner("read"))]
+OwnerKey = Annotated[ApiKey, Depends(require_owner("write"))]
 IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key", max_length=200)]
 
 

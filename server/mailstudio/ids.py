@@ -23,6 +23,7 @@ PREFIXES: Final = {
     "event": "evt",
     "user": "usr",
     "asset": "ast",
+    "account": "acc",
 }
 
 

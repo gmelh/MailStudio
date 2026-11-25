@@ -31,22 +31,71 @@ def _serve(args: argparse.Namespace) -> int:
 
 
 def _backup(args: argparse.Namespace) -> int:
-    """A consistent copy of the database while the app keeps running (SQLite's online backup)."""
+    """Everything (logins, accounts, their images) in one archive, while the app keeps running."""
     from pathlib import Path
+
+    from .backup import create_archive
 
     settings = Settings.from_env()
     target = (
-        Path(args.path) if args.path else settings.backup_dir / f"mailstudio-{now()[:19].replace(':', '')}.db"
+        Path(args.path)
+        if args.path
+        else settings.backup_dir / f"mailstudio-{now()[:19].replace(':', '')}.tar.gz"
     )
-    target.parent.mkdir(parents=True, exist_ok=True)
-    source = connect(settings.database_path)
-    destination = sqlite3.connect(target)  # plain journal mode: the copy is one self-contained file
+    print(create_archive(settings, target))
+    return 0
+
+
+def _restore(args: argparse.Namespace) -> int:
+    """Replace all data with a backup. Stop the app first."""
+    from pathlib import Path
+
+    from .backup import restore_archive
+
+    settings = Settings.from_env()
     try:
-        source.backup(destination)
+        kind = restore_archive(settings, Path(args.path))
+    except (ValueError, OSError) as exc:
+        print(f"Couldn't restore: {exc}", file=sys.stderr)
+        return 1
+    print(f"Restored ({kind}).")
+    return 0
+
+
+def _account_for_key(conn: sqlite3.Connection, wanted: str | None) -> str | None:
+    rows = conn.execute("SELECT id, name FROM accounts ORDER BY created_at").fetchall()
+    if wanted:
+        match = [r for r in rows if r["id"] == wanted or (r["name"] or "").casefold() == wanted.casefold()]
+        if len(match) == 1:
+            return str(match[0]["id"])
+        print(f"No single account matches {wanted!r}. Accounts:", file=sys.stderr)
+    elif len(rows) == 1:
+        return str(rows[0]["id"])
+    else:
+        print("Say which account the key is for, with --account. Accounts:", file=sys.stderr)
+    for r in rows:
+        print(f"  {r['id']}  {r['name']}", file=sys.stderr)
+    return None
+
+
+def _list_accounts(_: argparse.Namespace) -> int:
+    from . import tenancy
+
+    settings = Settings.from_env()
+    migrate(settings)
+    conn = connect(settings.database_path)
+    try:
+        rows = conn.execute("SELECT * FROM accounts ORDER BY created_at").fetchall()
+        for r in rows:
+            info = tenancy.summary(settings, conn, r)
+            print(
+                f"{r['id']}  {info['name']}  ({r['status']}; owners: {', '.join(info['owners']) or 'none'};"
+                f" {info['contacts']} contacts)"
+            )
     finally:
-        destination.close()
-        source.close()
-    print(target)
+        conn.close()
+    if not rows:
+        print("No accounts yet: set the install up in the web app.")
     return 0
 
 
@@ -56,7 +105,7 @@ def _worker(_: argparse.Namespace) -> int:
     import threading
 
     from .providers import configured_provider
-    from .worker import Worker
+    from .worker import Workers
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     settings = Settings.from_env()
@@ -64,7 +113,7 @@ def _worker(_: argparse.Namespace) -> int:
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    Worker(settings, configured_provider).run(stop)
+    Workers(settings, configured_provider).run(stop)
     return 0
 
 
@@ -83,9 +132,14 @@ def _create_key(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
     migrate(settings)
     conn = connect(settings.database_path)
-    with transaction(conn):
-        key = create_key(conn, args.name, scopes)
-    conn.close()
+    try:
+        account_id = _account_for_key(conn, args.account)
+        if account_id is None:
+            return 2
+        with transaction(conn):
+            key = create_key(conn, account_id, args.name, scopes)
+    finally:
+        conn.close()
     print(f"Created API key {key.id} ({' '.join(sorted(scopes))})\n")
     print(f"    {key.token}\n")
     print("Copy it now: it won't be shown again.")
@@ -124,13 +178,15 @@ def _list_keys(_: argparse.Namespace) -> int:
     settings = Settings.from_env()
     migrate(settings)
     conn = connect(settings.database_path)
-    rows = conn.execute("SELECT * FROM api_keys ORDER BY id").fetchall()
+    rows = conn.execute(
+        "SELECT k.*, a.name AS account FROM api_keys k JOIN accounts a ON a.id = k.account_id ORDER BY k.id"
+    ).fetchall()
     conn.close()
     for r in rows:
         state = (
             f"revoked {r['revoked_at']}" if r["revoked_at"] else f"last used {r['last_used_at'] or 'never'}"
         )
-        print(f"{r['id']}  {r['prefix']}…  {r['scopes']:<16}  {r['name']}  ({state})")
+        print(f"{r['id']}  {r['prefix']}…  {r['scopes']:<16}  {r['name']}  [{r['account']}]  ({state})")
     if not rows:
         print("No API keys yet. Create one with: mailstudio create-api-key --name <name>")
     return 0
@@ -284,16 +340,23 @@ def main(argv: list[str] | None = None) -> int:
 
     commands.add_parser("migrate", help="Apply database migrations").set_defaults(run=_migrate)
     backup = commands.add_parser(
-        "backup", help="Copy the database safely while the app runs; prints the path"
+        "backup", help="Back up everything to one archive while the app runs; prints the path"
     )
     backup.add_argument("path", nargs="?", help="Where to write it (default: the data folder's backups/)")
     backup.set_defaults(run=_backup)
+    restore = commands.add_parser("restore", help="Replace all data with a backup (stop the app first)")
+    restore.add_argument("path")
+    restore.set_defaults(run=_restore)
+    commands.add_parser("list-accounts", help="List the accounts on this install").set_defaults(
+        run=_list_accounts
+    )
     commands.add_parser(
         "worker", help="Run only the sending worker (when serve runs with MAILSTUDIO_WORKER=0)"
     ).set_defaults(run=_worker)
 
     create = commands.add_parser("create-api-key", help="Create an API key and print it once")
     create.add_argument("--name", required=True, help="What the key is for, e.g. 'website signup form'")
+    create.add_argument("--account", help="The account's id or name (needed when there's more than one)")
     create.add_argument(
         "--scopes", default="read write", help=f"Any of: {' '.join(SCOPES)} (default: read write)"
     )

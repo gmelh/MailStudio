@@ -37,7 +37,7 @@ export function SignupFormCard({ list, onSaved }: { list: MailingList; onSaved: 
 
   const settings = context.state === 'ready' ? context.data[0] : null;
   const account = context.state === 'ready' ? context.data[1] : null;
-  const pageUrl = settings ? `${settings.base_url}/f/${list.id}` : '';
+  const pageUrl = settings ? `${settings.public_base}/f/${list.id}` : '';
   const live = list.signup.enabled;
   const code = embedCode(pageUrl, list.signup);
 

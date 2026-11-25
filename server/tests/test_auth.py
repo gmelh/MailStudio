@@ -21,7 +21,12 @@ def set_up(client: TestClient) -> str:
 
 
 def test_first_run_setup_happens_once(client: TestClient) -> None:
-    assert client.get("/api/v1/auth/status").json() == {"setup_required": True, "user": None}
+    assert client.get("/api/v1/auth/status").json() == {
+        "setup_required": True,
+        "user": None,
+        "signup": "closed",
+        "email": False,
+    }
     weak = client.post("/api/v1/auth/setup", json={**OWNER, "password": "short"})
     assert weak.status_code == 422 and weak.json()["type"].endswith("weak-password")
 
@@ -88,7 +93,7 @@ def test_users_are_managed_by_logged_in_people_only(
     client: TestClient, make_key: Callable[[str], Headers]
 ) -> None:
     key = make_key("read write send")
-    assert client.get("/api/v1/users", headers=key).status_code == 401  # API keys can't manage logins
+    assert client.get("/api/v1/users", headers=key).status_code == 403  # API keys can't manage logins
 
     csrf = {"X-CSRF-Token": set_up(client)}
     staff = {"name": "Sam", "email": "sam@acme.example", "password": "a good long password"}

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from mailstudio.config import Settings
 from mailstudio.db import connect, migrate
 
-from .conftest import CONSENT
+from .conftest import CONSENT, account_db, default_account
 
 Headers = dict[str, str]
 
@@ -60,7 +60,7 @@ def test_validation_errors_list_each_problem(client: TestClient, auth: Headers) 
 
 def test_migrations_are_idempotent(settings: Settings, client: TestClient) -> None:
     assert migrate(settings) == []  # already applied at startup
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     from mailstudio.db import _migrations
 
     assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == len(_migrations())
@@ -210,7 +210,7 @@ def test_consent_history_is_recorded(settings: Settings, client: TestClient, aut
         json={"source": "Email link"},
         headers=auth,
     )
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     events = conn.execute(
         "SELECT action, source, ip FROM consent_events WHERE contact_id = ? ORDER BY created_at",
         (contact["id"],),
@@ -272,7 +272,7 @@ def test_only_manual_suppressions_can_be_lifted(
         client.post("/api/v1/suppressions", json={"email": "me@example.com"}, headers=auth).status_code == 200
     )
 
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     conn.execute(
         "INSERT INTO suppressions (email, reason, created_at)"
         " VALUES ('bounced@example.com', 'bounce', '2026-01-01')"
@@ -285,13 +285,21 @@ def test_only_manual_suppressions_can_be_lifted(
 def test_new_migration_backs_up_first(settings: Settings, client: TestClient, monkeypatch: Any) -> None:
     from mailstudio import db
 
+    account = default_account(settings).account_id
     original = db._migrations()
     version = original[-1][0] + 1
     name = f"{version:03d}_add_note.sql"
     extra = (version, name, "ALTER TABLE lists ADD COLUMN note TEXT NOT NULL DEFAULT '';")
-    monkeypatch.setattr(db, "_migrations", lambda: [*original, extra])
-    assert migrate(settings) == [name]
-    backups = list(settings.backup_dir.glob(f"before-migration-{version:03d}-*.db"))
+    real = db._migrations
+    monkeypatch.setattr(
+        db,
+        "_migrations",
+        lambda package="mailstudio.migrations": (
+            [*original, extra] if package == "mailstudio.migrations" else real(package)
+        ),
+    )
+    assert migrate(settings) == [f"{account}: {name}"]
+    backups = list(settings.backup_dir.glob(f"before-{account}-migration-{version:03d}-*.db"))
     assert len(backups) == 1
     old = connect(backups[0])
     assert "note" not in {r[1] for r in old.execute("PRAGMA table_info(lists)")}

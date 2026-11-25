@@ -23,7 +23,8 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from . import notifications, render, social, tokens
 from .db import now, transaction
-from .deps import Db
+from .deps import PublicDb as Db
+from .deps import place_of
 from .repositories import campaigns, contacts, lists, settings
 from .repositories.settings import Business, MailgunSettings, SesSettings
 
@@ -261,7 +262,7 @@ def shared_web_version(token: str, request: Request, conn: Db) -> Response:
         return _page(
             conn, "This link doesn't work", "<p>It's incomplete or has been changed.</p>", status=404
         )
-    base = request.app.state.settings.base_url
+    base = place_of(request).public_base
     blank = {"email": "", "first_name": "", "last_name": "", "fields": {}}
     values = render.merge_values(blank, f"{base}/u/shared", f"{base}/v/s/{token}")
     return _web_version(conn, campaign_id, values, personal=False)
@@ -277,7 +278,7 @@ def web_version(token: str, request: Request, conn: Db) -> Response:
         )
     contact_id, campaign_id = parsed
     contact = contacts.get(conn, contact_id) or {"email": "", "first_name": "", "last_name": "", "fields": {}}
-    base = request.app.state.settings.base_url
+    base = place_of(request).public_base
     values = render.merge_values(contact, f"{base}/u/{token}", f"{base}/v/{token}")
     return _web_version(conn, campaign_id, values, personal=True)
 
@@ -303,12 +304,12 @@ def social_icon(name: str, request: Request) -> Response:
 
 
 @router.get("/assets/{file_name}")
-def asset_file(file_name: str, request: Request) -> Response:
+def asset_file(file_name: str, request: Request, _: Db) -> Response:
     """Public, because mail apps load images without logging in. Names are random IDs,
     so they can't be guessed or listed. Files never change, so they cache for a year."""
     if not re.fullmatch(r"ast_[0-9A-Z]{26}\.(jpg|png|gif)", file_name):
         return Response("Not found", status_code=404)
-    path = request.app.state.settings.assets_dir / file_name
+    path = place_of(request).assets_dir / file_name
     if not path.is_file():
         return Response("Not found", status_code=404)
     return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000, immutable"})

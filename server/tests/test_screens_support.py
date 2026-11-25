@@ -15,7 +15,7 @@ from mailstudio.db import connect, transaction
 from mailstudio.providers import Outcome, Result
 from mailstudio.repositories import lists
 
-from .conftest import CONSENT
+from .conftest import CONSENT, account_db
 
 Headers = dict[str, str]
 
@@ -81,7 +81,7 @@ def test_stats_count_unsubscribes_from_that_campaign(
     a = add_contact(client, auth, "a@example.com", lists=[list_id], consent=CONSENT)
     b = add_contact(client, auth, "b@example.com", lists=[list_id], consent=CONSENT)
     campaign = client.post("/api/v1/campaigns", json={"name": "N"}, headers=auth).json()["id"]
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     with transaction(conn):
         lists.unsubscribe(conn, list_id, a, f"Unsubscribe link ({campaign})")
         lists.unsubscribe(conn, list_id, b, "Unsubscribe link (cmp_SOMETHINGELSE)")

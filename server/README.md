@@ -10,14 +10,53 @@ cd server
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 
+mailstudio serve            # http://127.0.0.1:8080: set up your login and first account
 mailstudio create-api-key --name "local dev" --scopes "read write send"
-mailstudio serve            # http://127.0.0.1:8080/api/docs
 ```
 
-Data lives in `./data` (set `MAILSTUDIO_DATA_DIR` to change it). Migrations run
-automatically on start; the database is copied to `data/backups/` first whenever
-a new migration is about to be applied. `mailstudio backup [PATH]` makes a consistent
-copy of the database while the app runs (the installer's `mailstudio backup` uses it).
+### Accounts and where data lives
+
+An install holds one or more **accounts**. Each is a separate mailing setup (its own
+contacts, lists, campaigns, settings and sending service), kept in a folder of its own:
+
+```
+data/                       (MAILSTUDIO_DATA_DIR)
+  mailstudio.db             the main database: logins, sessions, accounts and their people, API keys
+  accounts/<account id>/
+    mailstudio.db           the account's own data
+    assets/                 its uploaded images
+  backups/
+```
+
+People belong to accounts as an **owner** (Settings, the sending service, the domain and the
+people) or a **user** (campaigns, contacts and lists). A person can belong to several
+accounts and switches between them; the first login is the install's **administrator**,
+who sees every account and can start, suspend or delete them. An API key works on one
+account (`mailstudio create-api-key --account <id or name>` when there's more than one).
+
+**Signing up and invitations** use the install's own email (an SMTP server the administrator
+sets under All accounts, separate from every account's sending service). The administrator
+chooses who can sign up: nobody but the people owners add (the default), people they invite
+to start an account, or anyone who confirms their email address, which suits a demo site.
+Owners can invite people into their account by email instead of giving them a starting
+password, and with email set up the login screen offers "Forgotten your password?". Links
+last 24 hours (sign-up), an hour (password reset) or 7 days (invitations), work once, and
+never reveal whether an address has a login.
+
+Public pages carry their account: `/a/<account id>/u/...` for unsubscribing, and likewise
+`/v/` (web versions), `/f/` and `/c/` (sign-up forms), `/assets/` (images) and `/webhooks/`.
+An account carried over from a single-account install keeps the plain addresses (`/u/...`),
+so links in emails already sent keep working.
+
+Upgrading from 0.8 or earlier happens on the first start: the old database and images move
+into an account folder (a copy goes to `data/backups/` first), every existing login owns it,
+the first becomes the administrator, and sessions and API keys carry on.
+
+Migrations run automatically on start, for the main database and each account; a database
+is copied to `data/backups/` first whenever a new migration is about to be applied.
+`mailstudio backup [PATH]` writes one archive of everything while the app runs, and
+`mailstudio restore PATH` puts one back (stop the app first). The installer's `mailstudio`
+command uses both; `mailstudio list-accounts` lists the accounts.
 
 ### Environment
 
@@ -110,7 +149,9 @@ mypy
 
 All endpoints are under `/api/v1`. Integrations send `Authorization: Bearer <key>`; the web
 app uses a session cookie instead, and must send the session's `X-CSRF-Token` header on
-every change. Both reach the same endpoints.
+every change. Both reach the same endpoints, in one account: the key's, or the one open in
+the session. **owner** means the `write` scope and, for a session, the owner role in that
+account (keys are made by the server's administrator, so they count as owners).
 Interactive docs: `/api/docs`. OpenAPI: `/api/v1/openapi.json`.
 
 | Method | Path | Scope | Does |
@@ -118,11 +159,24 @@ Interactive docs: `/api/docs`. OpenAPI: `/api/v1/openapi.json`.
 | GET | `/health` | none | Health check |
 | GET | `/me` | read | Describe the current key |
 | GET | `/auth/status` | none | Whether setup is needed, and who is logged in |
-| POST | `/auth/setup` | none | Create the first account (only while there are none) |
+| POST | `/auth/setup` | none | Set up the install: its administrator and first account (only while nobody can log in) |
 | POST | `/auth/login` · `/auth/logout` | none · session | Log in (10 failures per 15 min per email/address, then blocked) / out |
-| GET | `/auth/me` | session | Current user and CSRF token |
+| GET | `/auth/me` | session | Current user, their accounts, the open account, and the CSRF token |
 | POST | `/auth/password` | session | Change password; logs out the account's other sessions |
-| GET / POST / DELETE | `/users`, `/users/{id}` | session | People who can log in (API keys can't manage these) |
+| GET | `/accounts` | session | The accounts you can open |
+| POST | `/accounts/{id}/open` | session | Switch to another account |
+| GET / PATCH / DELETE | `/account` | read / owner / owner | The open account: details, rename, delete (with its name typed to confirm) |
+| GET / POST / PATCH / DELETE | `/users`, `/users/{id}` | session; owners change | The people in the open account and their roles (`owner` or `user`) |
+| POST | `/auth/register` | none | Sign up (when sign-up is open): emails a link to confirm the address |
+| POST | `/auth/verify` | none | Follow the sign-up link: makes the login and an account they own, and logs in |
+| POST | `/auth/forgot` · `/auth/reset` | none | Email a password reset link (never says whether the address has a login) / choose the new password |
+| GET · POST | `/auth/invitation` · `/auth/accept` | none | What an invitation is for / accept it, choose a password and log in |
+| GET / POST | `/admin/accounts` | administrator | Every account on the install / start one |
+| GET / PUT | `/admin/email` | administrator | The install's own SMTP email, for sign-up, resets and invitations (password write-only) |
+| POST | `/admin/email/test` | administrator | Send yourself a test from it |
+| GET / PUT | `/admin/signup` | administrator | Who can sign up: `closed` (default), `invite` or `open` |
+| POST | `/admin/invitations` | administrator | Invite someone to start an account of their own |
+| PATCH / DELETE | `/admin/accounts/{id}` | administrator | Suspend or reactivate / delete an account |
 | GET / POST | `/contacts` | read / write | List (search with `q`; filter by `list_id`, `status`, `tag`, `email`) / create |
 | GET / PATCH / DELETE | `/contacts/{id}` | read / write | Get / update / erase |
 | GET | `/contacts/{id}/history` | read | Consent history: every subscribe, confirm and unsubscribe, with its source |
@@ -132,8 +186,8 @@ Interactive docs: `/api/docs`. OpenAPI: `/api/v1/openapi.json`.
 | GET / POST | `/lists/{id}/members` | read / write | List members / subscribe contacts |
 | POST | `/lists/{id}/members/{contact_id}/unsubscribe` | write | Unsubscribe |
 | GET / POST | `/suppressions` | read / write | List / add a manual suppression |
-| GET / DELETE | `/suppressions/{email}` | read / write | Check / lift a manual suppression |
-| GET / PATCH | `/settings` | read / write | Business details, sender defaults, brand profile, the sending service and its credentials, test-email SMTP (secrets write-only) |
+| GET / DELETE | `/suppressions/{email}` | read / owner | Check / lift a manual suppression |
+| GET / PATCH | `/settings` | read / owner | Business details, sender defaults, brand profile, the sending service and its credentials, test-email SMTP (secrets write-only) |
 | GET / POST | `/campaigns` | read / write | List / create a draft (defaults to a starter email in the brand) |
 | GET / PATCH / DELETE | `/campaigns/{id}` | read / write | Get / update / delete (drafts only) |
 | POST | `/campaigns/{id}/preview` | read | Rendered subject, HTML and text, personalised for a contact or sample data |
@@ -150,10 +204,10 @@ Interactive docs: `/api/docs`. OpenAPI: `/api/v1/openapi.json`.
 | POST | `/campaigns/{id}/cancel` | send | Scheduled → back to draft; sending → stop, skip the rest |
 | GET | `/campaigns/{id}/stats` | read | Queued, sent, failed, skipped; delivered, bounced and complained as reported by the service; unsubscribed |
 | GET | `/sending/account` | read | The sending service, its bounce handling and webhook address, SES sandbox status and quota, and setup warnings |
-| POST | `/sending/check` | write | Try the sending service's saved credentials (and an SMTP relay's bounce mailbox); says what to fix |
-| POST | `/sending/domain` | write | With SES, register a sending domain and return the DNS records to add; otherwise check DMARC and SPF |
+| POST | `/sending/check` | owner | Try the sending service's saved credentials (and an SMTP relay's bounce mailbox); says what to fix |
+| POST | `/sending/domain` | owner | With SES, register a sending domain and return the DNS records to add; otherwise check DMARC and SPF |
 | GET | `/sending/domain/{domain}` | read | Live check of DKIM (SES), DMARC and SPF records, and whether the domain is ready |
-| POST | `/sending/notifications` | write | Create the SNS topic and SES configuration set in your AWS account and subscribe this install (needs https) |
+| POST | `/sending/notifications` | owner | Create the SNS topic and SES configuration set in your AWS account and subscribe this install (needs https) |
 | GET | `/sending/iam-policy` | read | The AWS permissions MailStudio needs |
 | GET | `/setup` | read | The getting-started checklist: what's done so far |
 
@@ -293,6 +347,10 @@ Secure on https installs. Only a hash of each session token is stored. Locked ou
 | `mailstudio/domain.py` | DNS checks for the sending domain |
 | `mailstudio/social.py` | Social icons, coloured on demand from `sections/social` |
 | `mailstudio/images.py` | Image checks before sending, and pointing MailStudio's own images at the install's address |
-| `mailstudio/db.py` | Connection settings, transactions, migrations |
-| `mailstudio/migrations/` | Numbered SQL migrations |
+| `mailstudio/db.py` | Connection settings, transactions, migrations (main database and each account) |
+| `mailstudio/tenancy.py` | Accounts: their folders and public addresses, people and roles, the upgrade from one account |
+| `mailstudio/backup.py` | Backing up and restoring the whole install |
+| `mailstudio/registration.py` | Signing up, password resets and invitations by emailed link; the install's own email |
+| `mailstudio/migrations_main/` | Numbered SQL migrations for the main database |
+| `mailstudio/migrations/` | Numbered SQL migrations for each account's database |
 | `mailstudio/cli.py` | `mailstudio` command |

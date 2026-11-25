@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import tarfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 from mailstudio import aws_setup, cli
 from mailstudio.app import create_app
 from mailstudio.config import Settings
+from tests.conftest import default_account
 
 Headers = dict[str, str]
 TOPIC = "arn:aws:sns:ap-southeast-2:123456789012:mailstudio-notifications"
@@ -114,16 +116,20 @@ def test_notification_setup_saves_then_subscribes(
         json={"ses": {"region": "ap-southeast-2", "access_key_id": "AKIA", "secret_access_key": "s"}},
         headers=csrf,
     )
+    # A new account's public pages are under /a/<account id>/.
+    account = https_client.get("/api/v1/account").json()
+    endpoint = f"{account['public_base']}/webhooks/ses"
+    assert endpoint == f"https://mail.bakery.example/a/{account['id']}/webhooks/ses"
     clients = StubbedClients()
     expect_prepare(clients, already_exists=False)
     clients.stubs[0].add_response(
         "subscribe",
         {"SubscriptionArn": "pending confirmation"},
-        {"TopicArn": TOPIC, "Protocol": "https", "Endpoint": ENDPOINT},
+        {"TopicArn": TOPIC, "Protocol": "https", "Endpoint": endpoint},
     )
     clients.stubs[0].add_response(
         "list_subscriptions_by_topic",
-        {"Subscriptions": [{"Endpoint": ENDPOINT, "SubscriptionArn": "PendingConfirmation"}]},
+        {"Subscriptions": [{"Endpoint": endpoint, "SubscriptionArn": "PendingConfirmation"}]},
     )
     monkeypatch.setattr(aws_setup, "Clients", lambda _config: clients)
 
@@ -198,9 +204,15 @@ def test_backup_is_a_complete_standalone_copy(
 ) -> None:
     client.post("/api/v1/lists", json={"name": "News"}, headers=auth)
     monkeypatch.setenv("MAILSTUDIO_DATA_DIR", str(settings.data_dir))
-    target = tmp_path / "copy.db"
+    target = tmp_path / "copy.tar.gz"
     assert cli.main(["backup", str(target)]) == 0
-    assert not Path(f"{target}-wal").exists()
-    copy = sqlite3.connect(target)
+    unpacked = tmp_path / "unpacked"
+    with tarfile.open(target) as archive:
+        archive.extractall(unpacked, filter="data")
+    account = default_account(settings).account_id
+    copy = sqlite3.connect(unpacked / "accounts" / account / "mailstudio.db")
     assert copy.execute("SELECT name FROM lists").fetchall() == [("News",)]
     copy.close()
+    main = sqlite3.connect(unpacked / "mailstudio.db")
+    assert main.execute("SELECT id FROM accounts").fetchall() == [(account,)]
+    main.close()

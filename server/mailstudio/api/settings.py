@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field
 
 from ..config import Settings as AppSettings
-from ..deps import Db, ReadKey, WriteKey, fingerprint, run_write
+from ..deps import Db, OwnerKey, ReadKey, fingerprint, place_of, run_write
 from ..document import Brand
 from ..repositories import settings
 from ..repositories.settings import (
@@ -139,6 +139,8 @@ class SettingsOut(BaseModel):
     relay: RelayOut
     base_url: str
     """Public address of this install (set by the installer, read-only here)."""
+    public_base: str
+    """Where this account's public pages are: sign-up forms, unsubscribe, webhooks."""
 
 
 class SmtpIn(Strict):
@@ -193,7 +195,7 @@ def _merge_secrets(conn: Db, name: str, model: type[BaseModel], given: BaseModel
     return model.model_validate(values)
 
 
-def _read(conn: Db, app: AppSettings) -> dict[str, Any]:
+def _read(conn: Db, app: AppSettings, public_base: str) -> dict[str, Any]:
     smtp = settings.get_group(conn, "smtp", Smtp)
     ses = settings.get_group(conn, "ses", SesSettings)
     return {
@@ -209,16 +211,17 @@ def _read(conn: Db, app: AppSettings) -> dict[str, Any]:
         "provider": {"active": settings.active_provider(conn)},
         **{name: _masked(conn, name, model) for name, model in _CREDENTIALS.items()},
         "base_url": app.base_url,
+        "public_base": public_base,
     }
 
 
 @router.get("", response_model=SettingsOut, summary="Get settings")
 def get_settings(request: Request, conn: Db, _: ReadKey) -> dict[str, Any]:
-    return _read(conn, request.app.state.settings)
+    return _read(conn, request.app.state.settings, place_of(request).public_base)
 
 
 @router.patch("", response_model=SettingsOut, summary="Update settings")
-def update_settings(body: SettingsUpdate, request: Request, conn: Db, key: WriteKey) -> JSONResponse:
+def update_settings(body: SettingsUpdate, request: Request, conn: Db, key: OwnerKey) -> JSONResponse:
     def action() -> tuple[int, Any]:
         for name in ("business", "sender", "brand", "sending"):
             value = getattr(body, name)
@@ -242,7 +245,7 @@ def update_settings(body: SettingsUpdate, request: Request, conn: Db, key: Write
             given = getattr(body, name)
             if given is not None:
                 settings.put_group(conn, name, _merge_secrets(conn, name, model, given))
-        return 200, _read(conn, request.app.state.settings)
+        return 200, _read(conn, request.app.state.settings, place_of(request).public_base)
 
     # The fingerprint must not carry the SMTP password; it's only used with idempotency keys anyway.
     return run_write(conn, key, None, fingerprint(request, None), action)

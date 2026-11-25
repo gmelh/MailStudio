@@ -5,6 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, type Settings, type SetupStatus, type SetupStep } from '../api';
 import { setupChanged } from '../nav';
 import { Link } from '../router';
+import { useIsOwner } from '../session';
 import { Button, Loading, Notice, PageHeader, useLoad } from '../ui';
 import { BounceCard, SendingServiceCard } from './SendingService';
 import { BusinessCard, DomainCard, NotificationsCard, SenderCard, SesCard } from './Settings';
@@ -21,6 +22,18 @@ const TITLES: Record<SetupStep, [title: string, why: string]> = {
 
 
 export function GettingStarted() {
+  if (!useIsOwner()) {
+    return (
+      <>
+        <PageHeader title="Get set up" />
+        <Notice>Setting up the account is for its owners. Once they’ve finished, you can write and send campaigns.</Notice>
+      </>
+    );
+  }
+  return <SetupGuide />;
+}
+
+function SetupGuide() {
   const [data, reload] = useLoad(() => Promise.all([api<SetupStatus>('/setup'), api<Settings>('/settings')]));
   const [open, setOpen] = useState<SetupStep | null>(null);
   const refresh = () => {

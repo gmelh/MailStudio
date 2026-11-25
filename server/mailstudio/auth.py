@@ -28,13 +28,21 @@ _LAST_USED_RESOLUTION: Final = timedelta(minutes=5)
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """Who is making a request: an API key, or a person logged in to the web app."""
+    """Who is making a request: an API key, or a person logged in to the web app, and the
+    account they're working in (a key belongs to one account; a person has one open)."""
 
     id: str
     name: str
     scopes: frozenset[str]
     kind: str = "key"  # "key" or "user"
     csrf_token: str | None = None
+    account_id: str | None = None
+    role: str = "owner"  # owner or user, in that account; keys are made by owners
+    is_admin: bool = False
+
+    @property
+    def is_owner(self) -> bool:
+        return self.role == "owner"
 
 
 ApiKey = Principal
@@ -62,12 +70,14 @@ def parse_scopes(value: str) -> frozenset[str]:
     return scopes
 
 
-def create_key(conn: sqlite3.Connection, name: str, scopes: frozenset[str]) -> NewKey:
+def create_key(conn: sqlite3.Connection, account_id: str, name: str, scopes: frozenset[str]) -> NewKey:
+    """`conn` is the main database. The key works on one account."""
     token = "ms_" + secrets.token_urlsafe(32)
     key_id = new_id("api_key")
     conn.execute(
-        "INSERT INTO api_keys (id, name, prefix, key_hash, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (key_id, name, token[:_PREFIX_LENGTH], _hash(token), " ".join(sorted(scopes)), now()),
+        "INSERT INTO api_keys (id, account_id, name, prefix, key_hash, scopes, created_at)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (key_id, account_id, name, token[:_PREFIX_LENGTH], _hash(token), " ".join(sorted(scopes)), now()),
     )
     return NewKey(key_id, token)
 
@@ -82,7 +92,8 @@ def authenticate(conn: sqlite3.Connection, authorization: str | None) -> ApiKey:
             "Send an API key as `Authorization: Bearer <key>`.",
         )
     row = conn.execute(
-        "SELECT id, name, scopes, last_used_at FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
+        "SELECT id, account_id, name, scopes, last_used_at FROM api_keys"
+        " WHERE key_hash = ? AND revoked_at IS NULL",
         (_hash(token.strip()),),
     ).fetchone()
     if row is None:
@@ -94,7 +105,7 @@ def authenticate(conn: sqlite3.Connection, authorization: str | None) -> ApiKey:
     if last_used is None or datetime.fromisoformat(last_used) < stale:
         conn.execute("UPDATE api_keys SET last_used_at = ? WHERE id = ?", (now(), row["id"]))
 
-    return ApiKey(row["id"], row["name"], frozenset(row["scopes"].split()))
+    return ApiKey(row["id"], row["name"], frozenset(row["scopes"].split()), account_id=row["account_id"])
 
 
 def check_scope(key: ApiKey, scope: str) -> None:

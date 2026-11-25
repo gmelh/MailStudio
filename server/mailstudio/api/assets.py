@@ -7,19 +7,18 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, Request, Response, UploadFile
 
 from .. import assets
-from ..config import Settings
 from ..db import transaction
-from ..deps import Db, Paging, ReadKey, WriteKey
+from ..deps import Db, Paging, ReadKey, WriteKey, place_of
 from ..errors import not_found
 
 router = APIRouter(prefix="/assets", tags=["Images"])
 
 
 def _public(item: dict[str, Any], request: Request) -> dict[str, Any]:
-    settings: Settings = request.app.state.settings
+    public_base = place_of(request).public_base
     return {
         "id": item["id"],
-        "url": f"{settings.base_url}/assets/{item['file_name']}",
+        "url": f"{public_base}/assets/{item['file_name']}",
         "original_name": item["original_name"],
         "content_type": item["content_type"],
         "bytes": item["bytes"],
@@ -38,9 +37,8 @@ def upload(
 ) -> dict[str, Any]:
     """Resized to at most 1200 px wide and compressed for email. Returns the public URL to use in emails."""
     prepared = assets.prepare(file.file.read(assets.MAX_UPLOAD_BYTES + 1))
-    settings: Settings = request.app.state.settings
     with transaction(conn):
-        item = assets.store(conn, settings.assets_dir, prepared, file.filename or "")
+        item = assets.store(conn, place_of(request).assets_dir, prepared, file.filename or "")
     return _public(item, request)
 
 
@@ -56,11 +54,10 @@ def list_assets(request: Request, conn: Db, _: ReadKey, page: Paging) -> dict[st
 @router.delete("/{asset_id}", status_code=204, summary="Delete an image")
 def delete_asset(asset_id: str, request: Request, conn: Db, _: WriteKey) -> Response:
     """Emails already sent that show this image will show a broken image instead."""
-    settings: Settings = request.app.state.settings
     with transaction(conn):
         item = assets.get(conn, asset_id)
         if item is None:
             raise not_found("Image", asset_id)
         conn.execute("DELETE FROM assets WHERE id = ?", (asset_id,))
-    (settings.assets_dir / item["file_name"]).unlink(missing_ok=True)
+    (place_of(request).assets_dir / item["file_name"]).unlink(missing_ok=True)
     return Response(status_code=204)

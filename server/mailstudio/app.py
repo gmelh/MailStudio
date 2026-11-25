@@ -12,6 +12,7 @@ from fastapi import APIRouter, FastAPI
 from . import __version__, errors, public, signup, web
 from .accounts import LoginThrottle
 from .api import (
+    accounts,
     assets,
     auth,
     campaigns,
@@ -28,7 +29,7 @@ from .api import settings as settings_api
 from .config import Settings
 from .db import migrate
 from .providers import configured_provider
-from .worker import Worker
+from .worker import Workers
 
 log = logging.getLogger("mailstudio")
 
@@ -44,7 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         stop = threading.Event()
         thread = None
         if settings.run_worker:
-            worker = Worker(settings, configured_provider)
+            worker = Workers(settings, configured_provider)
             thread = threading.Thread(target=worker.run, args=(stop,), name="mailstudio-worker", daemon=True)
             thread.start()
         yield
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for module in (
         system,
         auth,
+        accounts,
         users,
         settings_api,
         sending,
@@ -82,7 +84,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         v1.include_router(module.router)
     app.include_router(v1)
-    app.include_router(public.router)
-    app.include_router(signup.router)
+    # Public pages, for each account under /a/<account id>/, and at the plain addresses for
+    # an account carried over from a single-account install (links already sent).
+    for prefix in ("/a/{account_id}", ""):
+        app.include_router(public.router, prefix=prefix)
+        app.include_router(signup.router, prefix=prefix)
     app.include_router(web.router)  # last: it answers every other GET with the web app
     return app

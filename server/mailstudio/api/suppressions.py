@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import JSONResponse
 
-from ..deps import Db, IdempotencyKey, Paging, ReadKey, WriteKey, fingerprint, run_write
+from ..deps import Db, IdempotencyKey, OwnerKey, Paging, ReadKey, WriteKey, fingerprint, run_write
 from ..errors import ProblemError, not_found
 from ..repositories import suppressions
 from ..schemas import Suppression, SuppressionCreate, SuppressionPage, normalise_email
@@ -53,7 +53,7 @@ def get_suppression(email: str, conn: Db, _: ReadKey) -> dict[str, Any]:
 
 
 @router.delete("/{email}", status_code=204, summary="Lift a manual suppression")
-def delete_suppression(email: str, request: Request, conn: Db, key: WriteKey) -> Response:
+def delete_suppression(email: str, request: Request, conn: Db, key: OwnerKey) -> Response:
     address = normalise_email(email)
 
     def action() -> tuple[int, Any]:

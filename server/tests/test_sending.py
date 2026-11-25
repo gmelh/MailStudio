@@ -18,7 +18,7 @@ from mailstudio.providers import Outcome, ProviderUnavailable, Result
 from mailstudio.repositories import settings as settings_repo
 from mailstudio.worker import INTERRUPTED, LEASE, Worker
 
-from .conftest import CONSENT
+from .conftest import CONSENT, account_db, default_account
 
 Headers = dict[str, str]
 
@@ -78,7 +78,9 @@ def make_worker(settings: Settings, clock: Clock) -> Iterator[Callable[[Any], Wo
     workers: list[Worker] = []
 
     def make(provider: Any) -> Worker:
-        worker = Worker(settings, lambda _: provider, clock=clock, sleep=lambda _: None)
+        worker = Worker(
+            settings, lambda _: provider, default_account(settings), clock=clock, sleep=lambda _: None
+        )
         workers.append(worker)
         return worker
 
@@ -193,7 +195,7 @@ def test_send_reaches_each_subscriber_once_with_their_own_unsubscribe_link(
     assert message["X-Mailstudio-Campaign"] == campaign
     url = str(message["List-Unsubscribe"]).strip("<>")
     token = url.rsplit("/u/", 1)[1]
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     assert tokens.read(settings_repo.secret_key(conn), token) == (ada, campaign)
     conn.close()
     assert url in message.get_body(("html",)).get_content()  # type: ignore[union-attr]
@@ -264,7 +266,7 @@ def test_temporary_failures_retry_with_backoff_then_give_up(
     assert provider.recipients == ["a@example.com"] or provider.recipients == ["b@example.com"]
     assert status(client, send_key, campaign) == "sent"
 
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     rows = {r["email"]: (r["status"], r["attempts"]) for r in conn.execute("SELECT * FROM send_jobs")}
     conn.close()
     assert sorted(rows.values()) == [("failed", 1), ("sent", 2)]
@@ -329,7 +331,7 @@ def test_missing_provider_pauses_without_losing_anyone(
     def unavailable(_: Any) -> Any:
         raise ProviderUnavailable("No sending provider is connected.")
 
-    worker = Worker(settings, unavailable, clock=clock, sleep=lambda _: None)
+    worker = Worker(settings, unavailable, default_account(settings), clock=clock, sleep=lambda _: None)
     worker.tick()
     worker.conn.close()
     details = client.get(f"/api/v1/campaigns/{campaign}", headers=send_key).json()
@@ -355,7 +357,7 @@ def test_gate_5000_contacts_crash_midway_no_duplicates(
     ready(client, send_key)
     news, extra = new_list(client, send_key, "News"), new_list(client, send_key, "Extra")
 
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     stamp = now()
     with transaction(conn):
         for i in range(total):
@@ -395,7 +397,7 @@ def test_gate_5000_contacts_crash_midway_no_duplicates(
 
     stats = client.get(f"/api/v1/campaigns/{campaign}/stats", headers=send_key).json()
     assert (stats["total"], stats["sent"], stats["failed"], stats["queued"]) == (total, total - 1, 1, 0)
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     assert conn.execute("SELECT error FROM send_jobs WHERE status = 'failed'").fetchone()[0] == INTERRUPTED
     snapshot = json.loads(conn.execute("SELECT snapshot FROM campaigns").fetchone()[0])
     conn.close()

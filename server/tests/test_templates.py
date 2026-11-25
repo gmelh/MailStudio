@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from mailstudio import gallery
 from mailstudio.config import Settings
 from mailstudio.sections import load
+from tests.conftest import default_account
 
 SECTIONS = Path(__file__).resolve().parents[2] / "sections"
 
@@ -207,9 +208,10 @@ def _key(settings: Settings) -> dict[str, str]:
     from mailstudio.auth import create_key, parse_scopes
     from mailstudio.db import connect, transaction
 
+    where = default_account(settings)
     conn = connect(settings.database_path)
     with transaction(conn):
-        key = create_key(conn, "test", parse_scopes("read write"))
+        key = create_key(conn, where.account_id, "test", parse_scopes("read write"))
     conn.close()
     return {"Authorization": f"Bearer {key.token}"}
 

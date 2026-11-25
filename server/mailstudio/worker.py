@@ -15,6 +15,9 @@ Each `tick()`:
 
 Every state change is its own short transaction, so the API stays responsive and a
 crash at any point leaves the queue consistent.
+
+A `Worker` looks after one account's queue; `Workers` runs one for every active account
+on the install, in turn, with each account's own sending service.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from . import bounces, mailer, render, tokens
-from .config import Settings
+from .config import Place, Settings
 from .db import connect, now, transaction
 from .document import Document, check_sections
 from .errors import ProblemError
@@ -76,17 +79,19 @@ class Worker:
         self,
         app: Settings,
         provider_factory: Callable[[sqlite3.Connection], Provider],
+        where: Place,
         *,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         sleep: Callable[[float], None] = time.sleep,
         batch_size: int = 50,
     ) -> None:
         self.app = app
+        self.where = where
         self.provider_factory = provider_factory
         self.clock = clock
         self.sleep = sleep
         self.batch_size = batch_size
-        self.conn = connect(app.database_path)
+        self.conn = connect(where.database_path)
         self._provider: Provider | None = None
 
     def close(self) -> None:
@@ -140,7 +145,7 @@ class Worker:
             if campaign is None or campaign["status"] != "scheduled":
                 return
             try:
-                snapshot = build_snapshot(conn, self.app, campaign)
+                snapshot = build_snapshot(conn, self.app, campaign, self.where.public_base)
             except ProblemError as exc:
                 conn.execute(
                     "UPDATE campaigns SET status = 'paused', last_error = ?, updated_at = ? WHERE id = ?",
@@ -265,9 +270,9 @@ class Worker:
         row = self.conn.execute("SELECT * FROM contacts WHERE id = ?", (contact_id,)).fetchone()
         contact = {**dict(row), "fields": json.loads(row["fields"])}
         token = tokens.make(secret, contact_id, campaign_id)
-        unsubscribe_url = f"{self.app.base_url}/u/{token}"
+        unsubscribe_url = f"{self.where.public_base}/u/{token}"
         # The web version uses the same token: it's the reader's own copy.
-        values = render.merge_values(contact, unsubscribe_url, f"{self.app.base_url}/v/{token}")
+        values = render.merge_values(contact, unsubscribe_url, f"{self.where.public_base}/v/{token}")
         email = mailer.build(
             mailer.Message(
                 to=contact["email"],
@@ -375,7 +380,9 @@ class Worker:
             ).rowcount
 
 
-def build_snapshot(conn: sqlite3.Connection, app: Settings, campaign: dict[str, Any]) -> dict[str, Any]:
+def build_snapshot(
+    conn: sqlite3.Connection, app: Settings, campaign: dict[str, Any], public_base: str
+) -> dict[str, Any]:
     """Render the campaign once, ready for per-recipient merge tags."""
     library = load(app.sections_dir)
     document = Document.model_validate(campaign["document"])
@@ -387,7 +394,7 @@ def build_snapshot(conn: sqlite3.Connection, app: Settings, campaign: dict[str, 
         subject=campaign["subject"],
         preheader=campaign["preheader"],
         business=render.Business(name=business.name or "This email was sent by us", address=business.address),
-        asset_base=app.base_url,
+        asset_base=public_base,
     )
     return {
         "subject": rendered.subject,
@@ -397,3 +404,70 @@ def build_snapshot(conn: sqlite3.Connection, app: Settings, campaign: dict[str, 
         "from_email": campaign["from_email"],
         "reply_to": campaign["reply_to"],
     }
+
+
+class Workers:
+    """The sending worker for the whole install: a `Worker` per active account, each ticked
+    in turn. Accounts are looked up again every few seconds, so new ones start sending and
+    suspended or deleted ones stop."""
+
+    REFRESH = 10.0
+
+    def __init__(
+        self,
+        app: Settings,
+        provider_factory: Callable[[sqlite3.Connection], Provider],
+        **options: Any,
+    ) -> None:
+        self.app = app
+        self.provider_factory = provider_factory
+        self.options = options
+        self.workers: dict[str, Worker] = {}
+        self._refreshed = 0.0
+
+    def refresh(self) -> None:
+        from . import tenancy
+
+        main = connect(self.app.database_path)
+        try:
+            wanted = {w.account_id: w for w in tenancy.active_places(main, self.app)}
+        finally:
+            main.close()
+        for account_id in [a for a in self.workers if a not in wanted]:
+            self.workers.pop(account_id).close()
+        for account_id, where in wanted.items():
+            if account_id not in self.workers and where.database_path.exists():
+                self.workers[account_id] = Worker(self.app, self.provider_factory, where, **self.options)
+        self._refreshed = time.monotonic()
+
+    def tick(self) -> TickResult:
+        if time.monotonic() - self._refreshed > self.REFRESH:
+            self.refresh()
+        total = TickResult()
+        for account_id, worker in list(self.workers.items()):
+            try:
+                result = worker.tick()
+            except Exception:
+                log.exception("Worker tick failed for %s", account_id)
+                continue
+            for name in ("started", "sent", "retried", "failed", "skipped", "recovered", "finished"):
+                setattr(total, name, getattr(total, name) + getattr(result, name))
+        return total
+
+    def close(self) -> None:
+        for worker in self.workers.values():
+            worker.close()
+        self.workers.clear()
+
+    def run(self, stop: threading.Event, idle_seconds: float = 2.0) -> None:
+        log.info("Worker started")
+        while not stop.is_set():
+            try:
+                result = self.tick()
+            except Exception:
+                log.exception("Worker tick failed")
+                result = TickResult()
+            if not result.processed:
+                stop.wait(idle_seconds)
+        self.close()
+        log.info("Worker stopped")

@@ -5,7 +5,9 @@ import { useEffect } from 'preact/hooks';
 import { match, navigate, usePath } from '../router';
 import { CampaignEditor } from '../editor/CampaignEditor';
 import { AppBar } from '../nav';
+import { useSession } from '../session';
 import { Account } from './Account';
+import { AllAccounts, NoAccount } from './Accounts';
 import { GettingStarted } from './GettingStarted';
 import { CampaignReport } from './CampaignReport';
 import { ContactDetail } from './ContactDetail';
@@ -36,10 +38,18 @@ const ROUTES: Array<[string, (p: Params) => JSX.Element]> = [
   ['/settings', () => <SettingsPage />],
   ['/users', () => <Users />],
   ['/account', () => <Account />],
+  ['/accounts', () => <AllAccounts />],
   ['/setup', () => <GettingStarted />],
 ];
 
 export function Shell() {
+  const { session } = useSession();
+  // Everything below starts afresh when another account is opened.
+  return <AccountScreens key={session.account?.id ?? 'none'} />;
+}
+
+function AccountScreens() {
+  const { session } = useSession();
   const rawPath = usePath();
 
   // The home address shows campaigns; fix the address bar once listeners are in place.
@@ -47,6 +57,16 @@ export function Shell() {
     if (rawPath === '/') navigate('/campaigns', { replace: true });
   }, [rawPath]);
   const path = rawPath === '/' ? '/campaigns' : rawPath;
+
+  // Without an account open, only your login and (for the administrator) the accounts list.
+  if (!session.account && path !== '/account' && path !== '/accounts') {
+    return (
+      <div class="shell">
+        <AppBar />
+        <main class="content"><NoAccount /></main>
+      </div>
+    );
+  }
 
   // The editor has its own layout below the same app bar.
   const editing = match('/campaigns/:id', path);

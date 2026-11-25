@@ -353,11 +353,13 @@ Usage: mailstudio COMMAND
   status                     Is it running? Shows the address and version.
   logs [app|caddy]           Follow the logs (Ctrl+C to stop).
   update                     Get the latest version and restart. Your data is backed up first.
-  backup [--keep N]          Back up the database and images to $MAILSTUDIO_DIR/backups.
+  backup [--keep N]          Back up everything (every account) to $MAILSTUDIO_DIR/backups.
   restore FILE               Replace everything with a backup (asks first).
   restart | stop | start
   reset-password EMAIL       Set a new password for someone who's locked out.
-  create-api-key NAME        Create an API key (scopes: read write send).
+  create-api-key NAME [ACCOUNT]  Create an API key (scopes: read write send) for an account
+                             (its id or name; needed when there's more than one).
+  accounts                   List the accounts on this install.
   version
 USAGE
 }
@@ -368,34 +370,31 @@ backup() {
     case $1 in --keep) keep=$2; shift 2 ;; --quiet) quiet=1; shift ;; *) shift ;; esac
   done
   stamp=$(date +%Y-%m-%d-%H%M%S)
-  compose exec -T app mailstudio backup "/data/backups/snapshot-$stamp.db" >/dev/null
-  file="backups/mailstudio-$stamp.tar.gz"
-  local parts=("backups/snapshot-$stamp.db")
-  if [ -d data/assets ]; then parts+=(assets); fi
-  tar -czf "$file" -C data "${parts[@]}"
-  rm -f "data/backups/snapshot-$stamp.db"
-  chmod 600 "$file"
+  file="mailstudio-$stamp.tar.gz"
+  # The app writes one archive of everything (logins, every account, their images).
+  compose exec -T app mailstudio backup "/data/backups/$file" >/dev/null
+  mv "data/backups/$file" "backups/$file"
+  chmod 600 "backups/$file"
   if [ "$keep" -gt 0 ]; then
     find backups -maxdepth 1 -name 'mailstudio-*.tar.gz' | sort -r | tail -n +"$((keep + 1))" | xargs -r rm -f
   fi
-  [ "$quiet" -eq 1 ] || echo "Backed up to $MAILSTUDIO_DIR/$file"
+  [ "$quiet" -eq 1 ] || echo "Backed up to $MAILSTUDIO_DIR/backups/$file"
 }
 
 restore() {
-  local file=${1:-} work answer
+  local file=${1:-} answer name
   [ -f "$file" ] || { echo "Usage: mailstudio restore backups/mailstudio-....tar.gz" >&2; exit 1; }
-  printf 'This replaces ALL current MailStudio data with %s. A backup of the current data is made first.\nType "restore" to continue: ' "$file"
+  printf 'This replaces ALL current MailStudio data (every account) with %s. A backup of the current data is made first.\nType "restore" to continue: ' "$file"
   read -r answer
   [ "$answer" = "restore" ] || { echo "Cancelled."; exit 1; }
   backup
-  work=$(mktemp -d)
-  tar -xzf "$file" -C "$work"
+  name=$(basename "$file")
+  cp "$file" "data/backups/restore-$name"
+  chown 10001:10001 "data/backups/restore-$name"
   compose stop app
-  rm -f data/mailstudio.db data/mailstudio.db-wal data/mailstudio.db-shm
-  cp "$work"/backups/snapshot-*.db data/mailstudio.db
-  if [ -d "$work/assets" ]; then rm -rf data/assets && cp -r "$work/assets" data/assets; fi
+  compose run --rm --no-deps app mailstudio restore "/data/backups/restore-$name"
+  rm -f "data/backups/restore-$name"
   chown -R 10001:10001 data
-  rm -rf "$work"
   compose start app
   echo "Restored. Open https://$(domain)"
 }
@@ -420,7 +419,10 @@ case ${1:-help} in
   stop) compose stop ;;
   start) compose up -d ;;
   reset-password) compose exec -T app mailstudio reset-password --email "${2:?Usage: mailstudio reset-password EMAIL}" ;;
-  create-api-key) compose exec -T app mailstudio create-api-key --name "${2:?Usage: mailstudio create-api-key NAME}" --scopes "read write send" ;;
+  create-api-key)
+    compose exec -T app mailstudio create-api-key --name "${2:?Usage: mailstudio create-api-key NAME [ACCOUNT]}" \
+      --scopes "read write send" ${3:+--account "$3"} ;;
+  accounts) compose exec -T app mailstudio list-accounts ;;
   version) compose exec -T app python -c "import mailstudio; print(mailstudio.__version__)" ;;
   help|--help|-h) usage ;;
   *) usage; exit 1 ;;

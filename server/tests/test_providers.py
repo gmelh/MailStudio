@@ -29,6 +29,7 @@ from mailstudio.repositories.settings import (
     Smtp2goSettings,
 )
 from mailstudio.ses import SesProvider
+from tests.conftest import account_db
 
 Headers = dict[str, str]
 
@@ -252,7 +253,7 @@ def test_relay_refusing_the_sender_pauses_the_campaign(monkeypatch: pytest.Monke
 
 
 def test_the_chosen_provider_sends(settings: Settings, client: TestClient, auth: Headers) -> None:
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     with pytest.raises(ProviderUnavailable, match="No sending service"):
         configured_provider(conn)
     client.patch(
@@ -331,7 +332,7 @@ def test_secrets_are_never_sent_back_and_survive_updates(client: TestClient, aut
 
 
 def hook(settings: Settings, provider: str) -> str:
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     token = webhook_token(settings_repo.secret_key(conn))
     conn.close()
     return f"/webhooks/{provider}/{token}"
@@ -609,7 +610,7 @@ def test_the_worker_reads_the_bounce_mailbox_every_few_minutes(
     opened = []
     monkeypatch.setattr(bounces, "connect", lambda config: opened.append(config) or mailbox)
 
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     start = datetime(2026, 11, 15, 2, 0, tzinfo=UTC)
     bounces.poll_if_due(conn, start)
     assert mailbox.seen == [b"1", b"3"]  # the reply stays unread

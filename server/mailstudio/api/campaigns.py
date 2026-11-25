@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from .. import gallery, images, mailer, render, tokens
 from ..auth import ApiKey
 from ..config import Settings as AppSettings
-from ..deps import Db, IdempotencyKey, Paging, ReadKey, WriteKey, fingerprint, require, run_write
+from ..deps import Db, IdempotencyKey, Paging, ReadKey, WriteKey, fingerprint, place_of, require, run_write
 from ..document import Brand, Document, check_sections
 from ..errors import ProblemError, not_found
 from ..providers import Outcome, ProviderUnavailable, configured_provider
@@ -114,7 +114,7 @@ def _render_campaign(
         preheader=campaign["preheader"],
         business=_business(conn),
         scheme=scheme,
-        asset_base=request.app.state.settings.base_url,
+        asset_base=place_of(request).public_base,
     )
 
 
@@ -142,8 +142,8 @@ def _personalised(
         if found is None:
             raise not_found("Contact", contact_id)
         contact = found
-    app: AppSettings = request.app.state.settings
-    values = render.merge_values(contact, f"{app.base_url}/u/preview", f"{app.base_url}/v/preview")
+    base = place_of(request).public_base
+    values = render.merge_values(contact, f"{base}/u/preview", f"{base}/v/preview")
     return RenderedEmail(
         subject=render.personalise(rendered.subject, values, escape=False),
         html=render.personalise(rendered.html, values, escape=True),
@@ -278,7 +278,7 @@ def render_document(body: RenderRequest, request: Request, conn: Db, _: ReadKey)
         preheader=body.preheader,
         business=_business(conn),
         scheme=body.scheme,
-        asset_base=request.app.state.settings.base_url,
+        asset_base=place_of(request).public_base,
     )
     return _personalised(conn, request, rendered, None)
 
@@ -304,7 +304,6 @@ def test_send(campaign_id: str, body: TestSend, request: Request, conn: Db, _: S
             422, "no-sender", "No sender address", "Set `from_email` on the campaign or in Settings."
         )
     email = _personalised(conn, request, _render_campaign(conn, request, campaign), body.contact_id)
-    app: AppSettings = request.app.state.settings
     messages = [
         mailer.build(
             mailer.Message(
@@ -315,7 +314,7 @@ def test_send(campaign_id: str, body: TestSend, request: Request, conn: Db, _: S
                 subject=f"[Test] {email.subject}",
                 html=email.html,
                 text=email.text,
-                unsubscribe_url=f"{app.base_url}/u/preview",
+                unsubscribe_url=f"{place_of(request).public_base}/u/preview",
             )
         )
         for address in body.to
@@ -385,7 +384,7 @@ def campaign_share(campaign_id: str, request: Request, conn: Db, _: ReadKey) -> 
     row = conn.execute("SELECT snapshot FROM campaigns WHERE id = ?", (campaign_id,)).fetchone()
     if not row or not row["snapshot"]:
         raise ProblemError(409, "not-sent", "Not sent yet", "A campaign can be shared once it's sending.")
-    base = request.app.state.settings.base_url
+    base = place_of(request).public_base
     return {"url": f"{base}/v/s/{tokens.make_share(settings.secret_key(conn), campaign_id)}"}
 
 
@@ -439,7 +438,9 @@ def schedule_campaign(
             raise ProblemError(
                 422, "not-ready", "Campaign isn't ready to send", " ".join(problems), problems=problems
             )
-        build_snapshot(conn, request.app.state.settings, campaign)  # surfaces render problems now, not later
+        build_snapshot(
+            conn, request.app.state.settings, campaign, place_of(request).public_base
+        )  # surfaces render problems now, not later
 
         moment = datetime.now(UTC)
         if body and body.at:

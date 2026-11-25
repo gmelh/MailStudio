@@ -24,7 +24,7 @@ from mailstudio.providers import Outcome, ProviderUnavailable, configured_provid
 from mailstudio.repositories.settings import SesSettings
 from mailstudio.worker import Worker
 
-from .conftest import CONSENT
+from .conftest import CONSENT, account_db, default_account
 
 Headers = dict[str, str]
 TOPIC = "arn:aws:sns:ap-southeast-2:123456789012:mailstudio-ses"
@@ -94,7 +94,7 @@ def test_timeout_after_sending_is_never_retried(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_ses_is_used_once_connected(settings: Settings, client: TestClient, auth: Headers) -> None:
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     with pytest.raises(ProviderUnavailable, match="No sending service"):
         configured_provider(conn)
     client.patch(
@@ -248,7 +248,7 @@ def test_subscription_is_confirmed_only_for_our_topic(
 
 
 def test_notifications_are_refused_until_a_topic_is_configured(
-    client: TestClient, signer: Callable[..., dict[str, Any]]
+    client: TestClient, auth: Headers, signer: Callable[..., dict[str, Any]]
 ) -> None:
     assert (
         post(client, signer({"Type": "Notification", "Message": bounce("x@example.com")})).status_code == 403
@@ -292,6 +292,7 @@ def test_bounce_is_linked_to_its_campaign(
     worker = Worker(
         settings,
         lambda _: ses.SesProvider(SES_CONFIG, ses_client),
+        default_account(settings),
         sleep=lambda _: None,
         clock=lambda: datetime.now(UTC) + timedelta(seconds=1),
     )

@@ -1,5 +1,8 @@
 """People who log in: password hashing, sessions and login throttling.
 
+All of it lives in the main database. A session has one account open at a time
+(`sessions.account_id`); see `tenancy.py` for accounts themselves.
+
 Passwords are hashed with scrypt (Python's standard library), with a random salt
 and parameters stored alongside so they can be raised later without breaking old
 hashes. Session tokens are random; the database keeps only their SHA-256, so a
@@ -84,17 +87,22 @@ def user_count(conn: sqlite3.Connection) -> int:
     return count
 
 
-def create_user(conn: sqlite3.Connection, *, email: str, name: str, password: str) -> str:
+def create_user(
+    conn: sqlite3.Connection, *, email: str, name: str, password: str, is_admin: bool = False
+) -> str:
     user_id = new_id("user")
     conn.execute(
-        "INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-        (user_id, email, name, hash_password(password), now()),
+        "INSERT INTO users (id, email, name, password_hash, is_admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (user_id, email, name, hash_password(password), int(is_admin), now()),
     )
     return user_id
 
 
 def public_user(row: sqlite3.Row) -> dict[str, Any]:
-    return {k: row[k] for k in ("id", "email", "name", "created_at", "last_login_at")}
+    return {
+        **{k: row[k] for k in ("id", "email", "name", "created_at", "last_login_at")},
+        "is_admin": bool(row["is_admin"]),
+    }
 
 
 def authenticate_password(conn: sqlite3.Connection, email: str, password: str) -> sqlite3.Row | None:
@@ -123,19 +131,33 @@ class Session:
     name: str
     email: str
     csrf_token: str
+    account_id: str | None
+    is_admin: bool = False
+
+
+def first_account(conn: sqlite3.Connection, user_id: str) -> str | None:
+    """The account to open at login: the one used last, if they still belong to it."""
+    row = conn.execute(
+        "SELECT m.account_id FROM account_members m JOIN users u ON u.id = m.user_id"
+        " JOIN accounts a ON a.id = m.account_id"
+        " WHERE m.user_id = ? ORDER BY (m.account_id = u.last_account_id) DESC, a.created_at LIMIT 1",
+        (user_id,),
+    ).fetchone()
+    return row["account_id"] if row else None
 
 
 def start_session(conn: sqlite3.Connection, user_id: str) -> str:
-    """Create a session and return the cookie value."""
+    """Create a session, with their usual account open, and return the cookie value."""
     token = secrets.token_urlsafe(32)
     moment = datetime.now(UTC)
     conn.execute("DELETE FROM sessions WHERE expires_at < ?", (_iso(moment),))
     conn.execute(
-        "INSERT INTO sessions (token_hash, user_id, csrf_token, created_at, expires_at, last_seen_at)"
-        " VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO sessions (token_hash, user_id, account_id, csrf_token, created_at, expires_at,"
+        " last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
             _token_hash(token),
             user_id,
+            first_account(conn, user_id),
             secrets.token_urlsafe(24),
             _iso(moment),
             _iso(moment + SESSION_LIFETIME),
@@ -146,10 +168,18 @@ def start_session(conn: sqlite3.Connection, user_id: str) -> str:
     return token
 
 
+def open_account(conn: sqlite3.Connection, token: str, user_id: str, account_id: str | None) -> None:
+    """Switch the session to another account (call inside a transaction)."""
+    conn.execute("UPDATE sessions SET account_id = ? WHERE token_hash = ?", (account_id, _token_hash(token)))
+    if account_id:
+        conn.execute("UPDATE users SET last_account_id = ? WHERE id = ?", (account_id, user_id))
+
+
 def load_session(conn: sqlite3.Connection, token: str) -> Session | None:
     """The session for a cookie value, extending it while it's in use."""
     row = conn.execute(
-        "SELECT s.token_hash, s.csrf_token, s.expires_at, s.last_seen_at, u.id, u.name, u.email"
+        "SELECT s.token_hash, s.csrf_token, s.expires_at, s.last_seen_at, s.account_id,"
+        " u.id, u.name, u.email, u.is_admin"
         " FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?",
         (_token_hash(token),),
     ).fetchone()
@@ -161,7 +191,14 @@ def load_session(conn: sqlite3.Connection, token: str) -> Session | None:
             "UPDATE sessions SET last_seen_at = ?, expires_at = ? WHERE token_hash = ?",
             (_iso(moment), _iso(moment + SESSION_LIFETIME), row["token_hash"]),
         )
-    return Session(user_id=row["id"], name=row["name"], email=row["email"], csrf_token=row["csrf_token"])
+    return Session(
+        user_id=row["id"],
+        name=row["name"],
+        email=row["email"],
+        csrf_token=row["csrf_token"],
+        account_id=row["account_id"],
+        is_admin=bool(row["is_admin"]),
+    )
 
 
 def end_session(conn: sqlite3.Connection, token: str) -> None:

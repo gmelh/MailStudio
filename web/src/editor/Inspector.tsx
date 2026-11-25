@@ -2,6 +2,7 @@
 
 import { useState } from 'preact/hooks';
 import { api, type Brand, type CampaignDocument, type FieldDef, type Palette, type SectionLibrary } from '../api';
+import { useIsOwner } from '../session';
 import { Button, Checkbox, describe, Notice } from '../ui';
 import { ImageField, SettingField } from './fields';
 import { applyPreset, FONT_OPTIONS, LAYOUT_LIMITS, PALETTE_LABELS, presetMatches, restoreFeatured, updateBrand, updatePalette, type LayoutKey } from './model';
@@ -124,6 +125,7 @@ interface BrandProps {
 }
 
 export function BrandPanel({ document, library, scheme, readOnly, onChange, onScheme }: BrandProps) {
+  const owner = useIsOwner();
   const brand = document.brand;
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -230,7 +232,7 @@ export function BrandPanel({ document, library, scheme, readOnly, onChange, onSc
           })}
         </div>
       </fieldset>
-      {!readOnly && (
+      {!readOnly && owner && (
         <div class="inspector__footer">
           <Button onClick={() => void saveAsDefault()}>Use as default brand</Button>
           {saved && <Notice tone="success">{saved}</Notice>}

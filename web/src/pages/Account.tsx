@@ -18,7 +18,7 @@ export function Account() {
 
   return (
     <>
-      <PageHeader title="Your account" intro={`Logged in as ${session.user.email}.`} />
+      <PageHeader title="Your login" intro={`Logged in as ${session.user.email}.`} />
       <form class="card form-card" onSubmit={onSubmit}>
         <h2>Change password</h2>
         {error && <Notice tone="error">{error}</Notice>}

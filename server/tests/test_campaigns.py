@@ -17,7 +17,7 @@ from mailstudio.db import connect
 from mailstudio.repositories import settings as settings_repo
 from mailstudio.sections import load
 
-from .conftest import CONSENT
+from .conftest import CONSENT, account_db
 
 Headers = dict[str, str]
 REPO = Path(__file__).resolve().parents[2]
@@ -164,7 +164,7 @@ def test_only_drafts_can_change(settings: Settings, client: TestClient, auth: He
         client.patch(url, json={"subject": "Better subject"}, headers=auth).json()["subject"]
         == "Better subject"
     )
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     conn.execute("UPDATE campaigns SET status = 'sent' WHERE id = ?", (campaign["id"],))
     conn.close()
     assert client.patch(url, json={"subject": "Too late"}, headers=auth).status_code == 409
@@ -284,7 +284,7 @@ def test_unsubscribe_link_flow(settings: Settings, client: TestClient, auth: Hea
     news, other = make_list(client, auth, "News"), make_list(client, auth, "Other")
     contact = make_contact(client, auth, "ada@example.com", [news, other])
     campaign = make_campaign(client, auth, lists=[news])
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     token = tokens.make(settings_repo.secret_key(conn), contact, campaign["id"])
     conn.close()
 
@@ -305,7 +305,7 @@ def test_one_click_and_forged_tokens(settings: Settings, client: TestClient, aut
     news = make_list(client, auth, "News")
     contact = make_contact(client, auth, "ada@example.com", [news])
     campaign = make_campaign(client, auth, lists=[news])
-    conn = connect(settings.database_path)
+    conn = connect(account_db(settings))
     token = tokens.make(settings_repo.secret_key(conn), contact, campaign["id"])
 
     forged = token[:-4] + ("AAAA" if not token.endswith("AAAA") else "BBBB")
