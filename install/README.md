@@ -81,10 +81,6 @@ release, so each release reaches it automatically and nothing has to be uploaded
 lines for the site's `.htaccess` come from studioappsorg/studio-checks (`check.py htaccess`),
 which keeps every Studio Apps address in one list.
 
-The old address, get.mailstudio.email, redirects to the new one for anyone still using the old
-command: put [`hosting/htaccess-redirect`](hosting/htaccess-redirect) in that subdomain's folder,
-renamed to `.htaccess`.
-
 Check after changing either:
 
 ```sh

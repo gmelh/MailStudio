@@ -1,9 +1,0 @@
-# get.mailstudio.email, the old install address: sends people to the new one,
-# https://getstudioapps.com/mail, which redirects to install.sh in the newest GitHub release.
-# Save this as ".htaccess" in the subdomain's folder; nothing else is needed there.
-RewriteEngine On
-RewriteCond %{HTTPS} !=on
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-RewriteRule ^(install\.sh)?$ https://getstudioapps.com/mail [R=301,L]
-RewriteRule ^install\.sh\.sha256$ https://getstudioapps.com/mail/install.sh.sha256 [R=301,L]
-RewriteRule ^ - [R=404,L]
