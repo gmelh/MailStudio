@@ -62,7 +62,7 @@ git push origin v0.8.0
 ```
 
 The release workflow runs all the checks (`ci.yml`), builds the image for amd64 and arm64,
-pushes it to `ghcr.io/gmelh/mailstudio` (tags `0.8.0`, `0.8`, `latest`, and from 1.0 on also
+pushes it to `ghcr.io/studioappsorg/mailstudio` (tags `0.8.0`, `0.8`, `latest`, and from 1.0 on also
 the major version, `1`), then creates a GitHub release with `install.sh` and its SHA-256
 checksum attached. A tag with a suffix, like `v1.0.0-rc.1`, becomes a pre-release and never
 moves `latest`. The first time, make the package public: GitHub → Packages → mailstudio →

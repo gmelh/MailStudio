@@ -900,7 +900,7 @@ MailStudio is installed.
 <pre>apt update &amp;&amp; apt install -y git
 curl -fsSL https://get.docker.com | sh</pre></li>
     <li><strong>Get the code</strong> (use your repository's address):
-<pre>git clone https://github.com/gmelh/MailStudio.git /opt/mailstudio-src
+<pre>git clone https://github.com/studioappsorg/mailstudio.git /opt/mailstudio-src
 cd /opt/mailstudio-src</pre></li>
     <li><strong>Build the image</strong> (a few minutes the first time):
 <pre>docker build -t mailstudio:local -f server/Dockerfile .</pre></li>
@@ -915,7 +915,7 @@ docker build -t mailstudio:local -f server/Dockerfile .
 mailstudio update</pre>
   <p><code>mailstudio update</code> backs up and restarts with the newly built image; there's nothing to download for an image built on the server.</p>
   <h2>Switching to the official image later</h2>
-  <p>Edit <code>/opt/mailstudio/.env</code>, change the <code>MAILSTUDIO_IMAGE=</code> line to the published image (e.g. <code>ghcr.io/gmelh/mailstudio:latest</code>), and run <code>mailstudio update</code>. Your data stays as it is.</p>
+  <p>Edit <code>/opt/mailstudio/.env</code>, change the <code>MAILSTUDIO_IMAGE=</code> line to the published image (e.g. <code>ghcr.io/studioappsorg/mailstudio:latest</code>), and run <code>mailstudio update</code>. Your data stays as it is.</p>
 </section>
 
 <section class="chapter" data-toc="C · The Amazon SES permissions" data-appendix>

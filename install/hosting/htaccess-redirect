@@ -5,6 +5,6 @@
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-RewriteRule ^(install\.sh)?$ https://github.com/gmelh/MailStudio/releases/latest/download/install.sh [R=302,L]
-RewriteRule ^install\.sh\.sha256$ https://github.com/gmelh/MailStudio/releases/latest/download/install.sh.sha256 [R=302,L]
+RewriteRule ^(install\.sh)?$ https://github.com/studioappsorg/mailstudio/releases/latest/download/install.sh [R=302,L]
+RewriteRule ^install\.sh\.sha256$ https://github.com/studioappsorg/mailstudio/releases/latest/download/install.sh.sha256 [R=302,L]
 RewriteRule ^ - [R=404,L]

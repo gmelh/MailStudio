@@ -33,7 +33,7 @@ trap 'printf "\nError: the installer stopped unexpectedly (line %s). Please repo
 
 # Until 1.0 the newest release; from 1.0, the major version (`:1`), so a future 2.0
 # with breaking changes never arrives through `mailstudio update` by surprise.
-DEFAULT_IMAGE="ghcr.io/gmelh/mailstudio:latest"
+DEFAULT_IMAGE="ghcr.io/studioappsorg/mailstudio:latest"
 DEFAULT_DIR="/opt/mailstudio"
 APP_UID=10001  # the container's mailstudio user
 
