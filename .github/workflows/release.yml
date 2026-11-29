@@ -79,7 +79,7 @@ jobs:
             echo "Install on a fresh Ubuntu or Debian server:"
             echo
             echo '```sh'
-            echo 'curl -fsSL https://get.mailstudio.email | sudo bash'
+            echo 'curl -fsSL https://getstudioapps.com/mail | sudo bash'
             echo '```'
             echo
             echo "Update an existing install: \`mailstudio update\`"

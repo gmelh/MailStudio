@@ -17,7 +17,7 @@ MIT licensed. [mailstudio.email](https://mailstudio.email)
 On a fresh Ubuntu or Debian server, with a domain pointed at it:
 
 ```sh
-curl -fsSL https://get.mailstudio.email | sudo bash
+curl -fsSL https://getstudioapps.com/mail | sudo bash
 ```
 
 Then open the address it gives you and follow **Get set up**. See [install/](install/README.md).

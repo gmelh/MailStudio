@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # MailStudio installer: https://mailstudio.email
 #
-#   curl -fsSL https://get.mailstudio.email | sudo bash
+#   curl -fsSL https://getstudioapps.com/mail | sudo bash
 #
 # On a fresh Ubuntu or Debian server, this:
 #   1. installs Docker (if it isn't there),
@@ -23,7 +23,7 @@
 # Plain `sh` (dash on Ubuntu) can't run this script. Say so before it trips over Bash syntax.
 if [ -z "${BASH_VERSION:-}" ]; then
   echo "MailStudio's installer needs bash. Run it like this:" >&2
-  echo "  curl -fsSL https://get.mailstudio.email | sudo bash" >&2
+  echo "  curl -fsSL https://getstudioapps.com/mail | sudo bash" >&2
   exit 1
 fi
 
@@ -108,7 +108,7 @@ check_system() {
   step "Checking this server"
   [ "$(uname -s)" = "Linux" ] || die "MailStudio installs on Linux servers."
   if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
-    die "Run it as root: curl -fsSL https://get.mailstudio.email | sudo bash"
+    die "Run it as root: curl -fsSL https://getstudioapps.com/mail | sudo bash"
   fi
   case $(uname -m) in
     x86_64|amd64|aarch64|arm64) ;;

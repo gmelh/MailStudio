@@ -288,7 +288,7 @@
 
   <ol class="steps">
     <li><strong>On your server, run:</strong>
-      <pre>curl -fsSL https://get.mailstudio.email | sudo bash</pre>
+      <pre>curl -fsSL https://getstudioapps.com/mail | sudo bash</pre>
     </li>
     <li><strong>Enter your MailStudio address</strong> when asked, e.g. <code>mail.yourbusiness.com</code>.</li>
     <li><strong>Enter your email address</strong> when asked (optional). Let's Encrypt, which issues the free security certificate, uses it only to warn you if something's wrong with it.</li>
@@ -855,7 +855,7 @@ MailStudio is installed.
     <h1>Command reference</h1>
   </header>
   <h2>The installer</h2>
-  <pre>curl -fsSL https://get.mailstudio.email | sudo bash -s -- [options]</pre>
+  <pre>curl -fsSL https://getstudioapps.com/mail | sudo bash -s -- [options]</pre>
   <table>
     <tr><th style="width:36%">Option</th><th>Meaning</th></tr>
     <tr><td><code>--domain mail.example.com</code></td><td>The address, so it isn't asked.</td></tr>
@@ -900,7 +900,7 @@ MailStudio is installed.
 <pre>apt update &amp;&amp; apt install -y git
 curl -fsSL https://get.docker.com | sh</pre></li>
     <li><strong>Get the code</strong> (use your repository's address):
-<pre>git clone https://github.com/studioappsorg/mailstudio.git /opt/mailstudio-src
+<pre>git clone https://github.com/studioappsorg/mail_studio.git /opt/mailstudio-src
 cd /opt/mailstudio-src</pre></li>
     <li><strong>Build the image</strong> (a few minutes the first time):
 <pre>docker build -t mailstudio:local -f server/Dockerfile .</pre></li>

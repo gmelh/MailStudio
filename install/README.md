@@ -3,7 +3,7 @@
 On a fresh Ubuntu or Debian server (1 GB of memory is plenty):
 
 ```sh
-curl -fsSL https://get.mailstudio.email | sudo bash
+curl -fsSL https://getstudioapps.com/mail | sudo bash
 ```
 
 Before you run it, point an address at the server: in your domain's DNS settings add an
@@ -42,7 +42,7 @@ provider's snapshots): a backup on the same server doesn't help if the server is
 ## Options
 
 ```sh
-curl -fsSL https://get.mailstudio.email | sudo bash -s -- --domain mail.example.com --email you@example.com --yes
+curl -fsSL https://getstudioapps.com/mail | sudo bash -s -- --domain mail.example.com --email you@example.com --yes
 ```
 
 `--domain`, `--email` (for certificate notices), `--dir`, `--image`, `--yes` (no questions),
@@ -74,26 +74,25 @@ Existing installs keep the image named in their `/opt/mailstudio/.env`.
 If a release build fails before anyone has installed it, move the tag to the fixed commit:
 `git tag -d v0.8.0 && git push origin :refs/tags/v0.8.0`, then tag and push again.
 
-### get.mailstudio.email
+### getstudioapps.com/mail
 
-The subdomain serves `install/install.sh` as plain text. Two ways, both in
-[`hosting/`](hosting/), for any Apache or LiteSpeed host such as Hostinger (rename the
-file to `.htaccess` in the subdomain's folder):
+The install address is a redirect on getstudioapps.com to `install.sh` in the newest GitHub
+release, so each release reaches it automatically and nothing has to be uploaded. The redirect
+lines for the site's `.htaccess` come from studioappsorg/studio-checks (`check.py htaccess`),
+which keeps every Studio Apps address in one list.
 
-- **`htaccess-hosted`**: upload `install.sh` next to it, and upload it again for each
-  release. Works before any GitHub release exists.
-- **`htaccess-redirect`**: nothing else to upload: it redirects to `install.sh` in the
-  newest GitHub release, so each release reaches it automatically.
+The old address, get.mailstudio.email, redirects to the new one for anyone still using the old
+command: put [`hosting/htaccess-redirect`](hosting/htaccess-redirect) in that subdomain's folder,
+renamed to `.htaccess`.
 
-Uploading from Windows: the repository's `.gitattributes` keeps Linux line endings, so the
-file in your working copy is fine. Check after uploading:
+Check after changing either:
 
 ```sh
-curl -sI https://get.mailstudio.email                       # 200 (hosted) or 302 (redirect)
-curl -fsSL https://get.mailstudio.email | grep -c $'\r'     # must print 0
-curl -fsSL https://get.mailstudio.email | bash -s -- --dry-run --dir /tmp/ms-test --domain mail.example.com
+curl -sI https://getstudioapps.com/mail                       # 302 to the newest release
+curl -fsSL https://getstudioapps.com/mail | grep -c $'\r'     # must print 0
+curl -fsSL https://getstudioapps.com/mail | bash -s -- --dry-run --dir /tmp/ms-test --domain mail.example.com
 ```
 
-Whoever controls the subdomain controls what runs as root on every new install, so keep
+Whoever controls getstudioapps.com controls what runs as root on every new install, so keep
 that hosting account locked down (two-factor login, WordPress and plugins updated). Each
 GitHub release lists the checksum, so people can verify the script independently.
