@@ -62,7 +62,7 @@ function SetupGuide() {
               </div>
               <p class="muted setup-count">{doneCount} of {setup.steps.length} done</p>
               {!setup.https && (
-                <Notice>This MailStudio is at {setup.base_url}. For sending to real people, install it with the one-line installer, which gives it a secure https:// address.</Notice>
+                <Notice>This Campaign is at {setup.base_url}. For sending to real people, install it with the one-line installer, which gives it a secure https:// address.</Notice>
               )}
               {setup.complete && (
                 <Notice tone="success">All set. <Link href="/campaigns">Write your first campaign →</Link></Notice>

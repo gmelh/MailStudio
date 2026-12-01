@@ -12,9 +12,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from mailstudio import images
-from mailstudio.app import create_app
-from mailstudio.config import Settings
+from studioapps.campaign import images
+from studioapps.campaign.app import create_app
+from studioapps.campaign.config import Settings
 
 Headers = dict[str, str]
 PUBLIC = "https://mail.bakery.example"
@@ -104,8 +104,8 @@ def test_unreachable_and_missing_images_stop_sending(client: TestClient, make_ke
     found = checks(client, auth, cid)
     assert found["problems"] == [
         "The image in section 1 (Header) points at 192.168.1.20, a private address recipients can't reach. "
-        "Upload it here, on your MailStudio's public address.",
-        "The image in section 2 (Image) isn't in this MailStudio: it was deleted, or uploaded to another "
+        "Upload it here, on this install's public address.",
+        "The image in section 2 (Image) isn't in this install: it was deleted, or uploaded to another "
         "install. Upload it again.",
     ]
     client.patch(

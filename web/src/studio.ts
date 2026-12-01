@@ -1,6 +1,6 @@
 /**
- * Behind StudioHub the server serves MailStudio under a base path (e.g. /mail) and says so
- * in `window.__STUDIO__`. On its own, MailStudio is at the root and this is empty.
+ * Behind StudioHub the server serves Campaign under a base path (e.g. /mail) and says so
+ * in `window.__STUDIO__`. On its own, Campaign is at the root and this is empty.
  */
 
 interface StudioInfo {

@@ -9,11 +9,11 @@ from typing import Any, ClassVar
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import signup, tokens
-from mailstudio.config import Settings
-from mailstudio.db import connect, transaction
-from mailstudio.providers import Outcome, Result
-from mailstudio.repositories import settings as settings_repo
+from studioapps.campaign import signup, tokens
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect, transaction
+from studioapps.campaign.providers import Outcome, Result
+from studioapps.campaign.repositories import settings as settings_repo
 from tests.conftest import account_db
 
 Headers = dict[str, str]

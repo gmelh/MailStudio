@@ -14,7 +14,10 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/mailstudio
+  IMAGE: ghcr.io/${{ github.repository_owner }}/campaign
+  # Installs from before the rename to Campaign pull this name (their .env names it until the
+  # installer is run again), so each release is pushed under it too.
+  OLD_IMAGE: ghcr.io/${{ github.repository_owner }}/mailstudio
 
 jobs:
   checks:
@@ -38,7 +41,9 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          images: |
+            ${{ env.IMAGE }}
+            ${{ env.OLD_IMAGE }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -82,11 +87,11 @@ jobs:
             echo 'curl -fsSL https://getstudioapps.com/mail | sudo bash'
             echo '```'
             echo
-            echo "Update an existing install: \`mailstudio update\`"
+            echo "Update an existing install: \`campaign update\`"
             echo
             echo "Image: \`${IMAGE}:${version}\`"
             echo
             echo "install.sh SHA-256: \`${sum}\`"
           } > notes.md
           gh release create "$TAG" install.sh install.sh.sha256 \
-            --title "MailStudio ${version}" --notes-file notes.md $prerelease
+            --title "Campaign ${version}" --notes-file notes.md $prerelease

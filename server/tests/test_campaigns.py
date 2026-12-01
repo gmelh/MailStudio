@@ -10,12 +10,12 @@ from typing import Any, ClassVar
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import tokens
-from mailstudio.cli import campaign_schema
-from mailstudio.config import Settings
-from mailstudio.db import connect
-from mailstudio.repositories import settings as settings_repo
-from mailstudio.sections import load
+from studioapps.campaign import tokens
+from studioapps.campaign.cli import campaign_schema
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect
+from studioapps.campaign.repositories import settings as settings_repo
+from studioapps.campaign.sections import load
 
 from .conftest import CONSENT, account_db
 
@@ -327,4 +327,4 @@ def test_one_click_and_forged_tokens(settings: Settings, client: TestClient, aut
 
 def test_committed_json_schema_is_current() -> None:
     committed = (REPO / "schema" / "campaign.schema.json").read_text(encoding="utf-8")
-    assert committed == campaign_schema(), "Run `mailstudio export-schema` and commit the result"
+    assert committed == campaign_schema(), "Run `campaign export-schema` and commit the result"

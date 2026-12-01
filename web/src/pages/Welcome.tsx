@@ -42,7 +42,7 @@ export function Register({ status }: { status: AuthStatus }) {
   if (status.signup !== 'open') {
     return (
       <Card title="Sign-up is by invitation">
-        <Notice>This MailStudio isn’t taking new sign-ups. Ask whoever runs it for an invitation.</Notice>
+        <Notice>This Campaign isn’t taking new sign-ups. Ask whoever runs it for an invitation.</Notice>
         <BackToLogin />
       </Card>
     );
@@ -176,12 +176,12 @@ export function Accept({ onDone }: { onDone: (session: Session) => void }) {
   }
   if (!invite) return <Card title="Opening your invitation…">{null}</Card>;
   return (
-    <Card title={invite.kind === 'member' ? `Join ${invite.account}` : 'Welcome to MailStudio'}>
+    <Card title={invite.kind === 'member' ? `Join ${invite.account}` : 'Welcome to StudioApps Campaign'}>
       <form class="auth__form" onSubmit={onSubmit}>
         <p class="muted">
           {invite.kind === 'member'
             ? `${invite.invited_by} invited you to work on ${invite.account}’s emails as ${invite.role === 'owner' ? 'an owner' : 'a user'}.`
-            : `${invite.invited_by} invited you to send your email campaigns with MailStudio.`}{' '}
+            : `${invite.invited_by} invited you to send your email campaigns with StudioApps Campaign.`}{' '}
           Choose your password to log in as <strong>{invite.email}</strong>.
         </p>
         {error && <Notice tone="error">{error}</Notice>}

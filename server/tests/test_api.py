@@ -5,8 +5,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from mailstudio.config import Settings
-from mailstudio.db import connect, migrate
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect, migrate
 
 from .conftest import CONSENT, account_db, default_account
 
@@ -61,7 +61,7 @@ def test_validation_errors_list_each_problem(client: TestClient, auth: Headers) 
 def test_migrations_are_idempotent(settings: Settings, client: TestClient) -> None:
     assert migrate(settings) == []  # already applied at startup
     conn = connect(account_db(settings))
-    from mailstudio.db import _migrations
+    from studioapps.campaign.db import _migrations
 
     assert conn.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0] == len(_migrations())
     conn.close()
@@ -283,7 +283,7 @@ def test_only_manual_suppressions_can_be_lifted(
 
 
 def test_new_migration_backs_up_first(settings: Settings, client: TestClient, monkeypatch: Any) -> None:
-    from mailstudio import db
+    from studioapps.campaign import db
 
     account = default_account(settings).account_id
     original = db._migrations()
@@ -294,8 +294,8 @@ def test_new_migration_backs_up_first(settings: Settings, client: TestClient, mo
     monkeypatch.setattr(
         db,
         "_migrations",
-        lambda package="mailstudio.migrations": (
-            [*original, extra] if package == "mailstudio.migrations" else real(package)
+        lambda package="studioapps.campaign.migrations": (
+            [*original, extra] if package == "studioapps.campaign.migrations" else real(package)
         ),
     )
     assert migrate(settings) == [f"{account}: {name}"]

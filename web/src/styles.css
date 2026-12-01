@@ -1,8 +1,8 @@
-/* MailStudio web app. Colours come from --ui-* tokens, switched by [data-theme]. */
+/* Campaign web app. Colours come from --ui-* tokens, switched by [data-theme]. */
 
 :root {
   /* Studio Apps standard palette (shared with LedgerStudio).
-     Light: warm linen, with MailStudio's blue as the accent. */
+     Light: warm linen, with Campaign's blue as the accent. */
   --ui-scrollbar: rgba(60, 50, 35, .22);
   --ui-scrollbar-hover: rgba(60, 50, 35, .42);
   --ui-bg: #f1ece2;

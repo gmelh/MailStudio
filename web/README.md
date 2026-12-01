@@ -1,4 +1,4 @@
-# MailStudio web app
+# Campaign web app
 
 Preact + TypeScript, bundled with esbuild. The server serves the build from `web/dist`,
 on the same address as the API, so there's nothing extra to deploy.
@@ -6,7 +6,7 @@ on the same address as the API, so there's nothing extra to deploy.
 ```sh
 npm install
 npm run build       # dist/
-npm run dev         # rebuild on change; run `mailstudio serve` alongside and open http://127.0.0.1:8080
+npm run dev         # rebuild on change; run `campaign serve` alongside and open http://127.0.0.1:8080
 npm run typecheck
 ```
 

@@ -18,8 +18,8 @@ export function Setup({ onDone }: { onDone: (session: Session) => void }) {
     <main class="auth">
       <form class="card auth__card" onSubmit={onSubmit}>
         <Brand />
-        <h1>Welcome to MailStudio</h1>
-        <p class="muted">Set up your login and your first account. You'll run this MailStudio, and can add other
+        <h1>Welcome to StudioApps Campaign</h1>
+        <p class="muted">Set up your login and your first account. You'll run this install, and can add other
           people, and other accounts, later.</p>
         {error && <Notice tone="error">{error}</Notice>}
         <Field label="Your name" value={name} onValue={setName} autoComplete="name" required />

@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from mailstudio import social
+from studioapps.campaign import social
 
 Headers = dict[str, str]
 

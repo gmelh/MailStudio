@@ -12,7 +12,7 @@ export const PROVIDERS: Array<{ key: ProviderName; name: string; blurb: string }
   { key: 'postmark', name: 'Postmark', blurb: 'Excellent delivery and a quick setup. Uses a Broadcasts stream for newsletters.' },
   { key: 'mailgun', name: 'Mailgun', blurb: 'Popular and flexible, with US or EU data storage.' },
   { key: 'smtp2go', name: 'SMTP2GO', blurb: 'Fast signup and a simple dashboard.' },
-  { key: 'authsmtp', name: 'AuthSMTP', blurb: 'An SMTP relay. MailStudio reads bounces from a mailbox you choose.' },
+  { key: 'authsmtp', name: 'AuthSMTP', blurb: 'An SMTP relay. Campaign reads bounces from a mailbox you choose.' },
   { key: 'ses', name: 'Amazon SES', blurb: 'The cheapest at volume, with the most setup.' },
   { key: 'smtp', name: 'Other SMTP server', blurb: 'Any mail server that accepts SMTP logins.' },
 ];
@@ -146,7 +146,7 @@ function ProviderForm({ provider, settings, onSaved }: { provider: Exclude<Provi
           </div>
           <Checkbox label="Postmark lets me manage unsubscribes myself" checked={pmOwn} onChecked={setPmOwn}
                     hint="Postmark support switches this on for a stream when asked. Until then Postmark adds its own unsubscribe link
-                          as well as MailStudio's, and its unsubscribes still reach MailStudio through the webhook below." />
+                          as well as Campaign's, and its unsubscribes still reach Campaign through the webhook below." />
         </>
       )}
 
@@ -161,7 +161,7 @@ function ProviderForm({ provider, settings, onSaved }: { provider: Exclude<Provi
                     options={[['us', 'US (api.mailgun.net)'], ['eu', 'EU (api.eu.mailgun.net)']]} />
             <Field id="mg-signing" label="HTTP webhook signing key" type="password" value={mgSigning} onValue={setMgSigning}
                    autoComplete="new-password" placeholder={saved(mg.webhook_signing_key_set)}
-                   hint="Lets MailStudio tell Mailgun's bounce reports from fakes." />
+                   hint="Lets Campaign tell Mailgun's bounce reports from fakes." />
           </div>
         </>
       )}
@@ -182,8 +182,8 @@ function ProviderForm({ provider, settings, onSaved }: { provider: Exclude<Provi
           </div>
           <Select id="relay-security" label="Security" value={security} onValue={setSecurity} options={SECURITY} />
           <h3 class="panel-title">Bounces</h3>
-          <p class="muted small">SMTP can't report bounces directly, so they're sent to a bounce address. MailStudio reads that mailbox every
-            five minutes and stops emailing addresses that bounce or report spam. Use a mailbox just for this: MailStudio marks the reports
+          <p class="muted small">SMTP can't report bounces directly, so they're sent to a bounce address. Campaign reads that mailbox every
+            five minutes and stops emailing addresses that bounce or report spam. Use a mailbox just for this: Campaign marks the reports
             it handles as read and leaves anything else alone.</p>
           <Field id="relay-bounce" label="Bounce address" type="email" value={bounce} onValue={setBounce} placeholder="bounces@yourbakery.com.au"
                  hint={authsmtp ? 'Authorise this address in the AuthSMTP control panel, as you did your from address.' : undefined} />
@@ -253,7 +253,7 @@ export function BounceCard({ settings, onDone }: { settings: Settings; onDone?: 
   return (
     <section class="card form-card" id="bounces">
       <h2>Bounces and spam reports</h2>
-      <p class="muted">When an address bounces, someone marks your email as spam, or unsubscribes through {providerName(provider)}, MailStudio
+      <p class="muted">When an address bounces, someone marks your email as spam, or unsubscribes through {providerName(provider)}, Campaign
         hears about it and never emails that address again. Keeping these low protects your ability to send.</p>
       {!provider && <Notice>Choose a sending service first.</Notice>}
       <Loading result={account}>
@@ -273,7 +273,7 @@ const WEBHOOK_STEPS: Partial<Record<ProviderName, ComponentChildren>> = {
     <ol>
       <li>In Postmark, open your server, then your Broadcasts stream, then <strong>Webhooks → Add webhook</strong>.</li>
       <li>Paste the address below. Tick <strong>Bounce</strong>, <strong>Spam complaint</strong> and <strong>Subscription change</strong>, and save.</li>
-      <li>Use <strong>Send test</strong> on the webhook. This turns to done when MailStudio receives it.</li>
+      <li>Use <strong>Send test</strong> on the webhook. This turns to done when Campaign receives it.</li>
     </ol>
   ),
   mailgun: (
@@ -281,7 +281,7 @@ const WEBHOOK_STEPS: Partial<Record<ProviderName, ComponentChildren>> = {
       <li>In Mailgun, open <strong>Sending → Webhooks</strong> and choose your sending domain.</li>
       <li>Add the address below for <strong>Permanent failure</strong>, <strong>Temporary failure</strong>, <strong>Spam complaints</strong> and
         <strong> Unsubscribes</strong>.</li>
-      <li>Make sure the HTTP webhook signing key is saved above, then use <strong>Test webhook</strong>. This turns to done when MailStudio
+      <li>Make sure the HTTP webhook signing key is saved above, then use <strong>Test webhook</strong>. This turns to done when Campaign
         receives it.</li>
     </ol>
   ),
@@ -300,9 +300,9 @@ function BounceStatus({ provider, account, https }: { provider: ProviderName; ac
     return (
       <div class="guide">
         {account.notifications === 'confirmed'
-          ? <Notice tone="success">Working: {providerName(provider)} is sending MailStudio its reports.</Notice>
+          ? <Notice tone="success">Working: {providerName(provider)} is sending Campaign its reports.</Notice>
           : <Notice>Not set up yet. It takes a minute in {providerName(provider)}:</Notice>}
-        {!https && <Notice tone="error">{providerName(provider)} can only reach MailStudio on a secure https:// address, which the installer sets up.</Notice>}
+        {!https && <Notice tone="error">{providerName(provider)} can only reach Campaign on a secure https:// address, which the installer sets up.</Notice>}
         {account.notifications === 'confirmed'
           ? (
             <details>
@@ -312,7 +312,7 @@ function BounceStatus({ provider, account, https }: { provider: ProviderName; ac
             </details>
           )
           : <>{WEBHOOK_STEPS[provider]}<p class="small"><CopyText text={account.webhook_url} /></p></>}
-        <p class="muted small">This address is private to your MailStudio: anyone who has it can report bounces, so don't share it.</p>
+        <p class="muted small">This address is private to your install: anyone who has it can report bounces, so don't share it.</p>
       </div>
     );
   }

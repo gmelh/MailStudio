@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import gallery
-from mailstudio.config import Settings
-from mailstudio.sections import load
+from studioapps.campaign import gallery
+from studioapps.campaign.config import Settings
+from studioapps.campaign.sections import load
 from tests.conftest import default_account
 
 SECTIONS = Path(__file__).resolve().parents[2] / "sections"
@@ -23,8 +23,8 @@ def _template(client: TestClient, auth: dict[str, str], template_id: str = "harb
 
 
 def test_bundled_templates_are_valid_and_render() -> None:
-    from mailstudio import render
-    from mailstudio.document import Brand, check_sections
+    from studioapps.campaign import render
+    from studioapps.campaign.document import Brand, check_sections
 
     library = load(SECTIONS)
     templates = gallery.bundled(SECTIONS)
@@ -154,7 +154,7 @@ def test_export_campaign_as_template(client: TestClient, auth: dict[str, str]) -
     assert reply.status_code == 200
     assert "spring-sale-2027.mstemplate.json" in reply.headers["content-disposition"]
     template = reply.json()
-    assert template["format"] == "mailstudio-template" and template["id"] == "spring-sale-2027"
+    assert template["format"] == "campaign-template" and template["id"] == "spring-sale-2027"
     assert "Blue Fern" not in json.dumps(template)  # the business details stay behind
     assert template["document"]["brand"]["logo"] == ""
     # ...and it goes straight back in.
@@ -197,7 +197,7 @@ def fake_gallery(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
 @pytest.fixture
 def gallery_client(tmp_path: Path) -> Any:
-    from mailstudio.app import create_app
+    from studioapps.campaign.app import create_app
 
     settings = Settings(data_dir=tmp_path / "data", gallery_url="https://gallery.test/gallery/index.json")
     with TestClient(create_app(settings)) as test_client:
@@ -205,8 +205,8 @@ def gallery_client(tmp_path: Path) -> Any:
 
 
 def _key(settings: Settings) -> dict[str, str]:
-    from mailstudio.auth import create_key, parse_scopes
-    from mailstudio.db import connect, transaction
+    from studioapps.campaign.auth import create_key, parse_scopes
+    from studioapps.campaign.db import connect, transaction
 
     where = default_account(settings)
     conn = connect(settings.database_path)
@@ -249,7 +249,7 @@ def test_gallery_index_cannot_point_outside_itself() -> None:
 
 
 def test_gallery_turned_off(tmp_path: Path) -> None:
-    from mailstudio.app import create_app
+    from studioapps.campaign.app import create_app
 
     settings = Settings(data_dir=tmp_path / "data", gallery_url="")
     with TestClient(create_app(settings)) as client:
@@ -259,10 +259,10 @@ def test_gallery_turned_off(tmp_path: Path) -> None:
 
 
 def test_template_schema_is_committed() -> None:
-    from mailstudio.cli import template_schema
+    from studioapps.campaign.cli import template_schema
 
     committed = (SECTIONS.parent / "schema" / "template.schema.json").read_text(encoding="utf-8")
-    assert committed == template_schema(), "Run `mailstudio export-schema` and commit the result"
+    assert committed == template_schema(), "Run `campaign export-schema` and commit the result"
 
 
 def _contrast(a: str, b: str) -> float:

@@ -13,9 +13,9 @@ import pytest
 from botocore.stub import Stubber
 from fastapi.testclient import TestClient
 
-from mailstudio import aws_setup, cli
-from mailstudio.app import create_app
-from mailstudio.config import Settings
+from studioapps.campaign import aws_setup, cli
+from studioapps.campaign.app import create_app
+from studioapps.campaign.config import Settings
 from tests.conftest import default_account
 
 Headers = dict[str, str]
@@ -203,16 +203,16 @@ def test_backup_is_a_complete_standalone_copy(
     client: TestClient, auth: Headers, settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     client.post("/api/v1/lists", json={"name": "News"}, headers=auth)
-    monkeypatch.setenv("MAILSTUDIO_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("CAMPAIGN_DATA_DIR", str(settings.data_dir))
     target = tmp_path / "copy.tar.gz"
     assert cli.main(["backup", str(target)]) == 0
     unpacked = tmp_path / "unpacked"
     with tarfile.open(target) as archive:
         archive.extractall(unpacked, filter="data")
     account = default_account(settings).account_id
-    copy = sqlite3.connect(unpacked / "accounts" / account / "mailstudio.db")
+    copy = sqlite3.connect(unpacked / "accounts" / account / "campaign.db")
     assert copy.execute("SELECT name FROM lists").fetchall() == [("News",)]
     copy.close()
-    main = sqlite3.connect(unpacked / "mailstudio.db")
+    main = sqlite3.connect(unpacked / "campaign.db")
     assert main.execute("SELECT id FROM accounts").fetchall() == [(account,)]
     main.close()

@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import mailer
-from mailstudio.app import create_app
-from mailstudio.config import Settings
+from studioapps.campaign import mailer
+from studioapps.campaign.app import create_app
+from studioapps.campaign.config import Settings
 
 V1 = "/api/v1"
 PASSWORD = "correct horse battery staple"
@@ -65,7 +65,7 @@ def test_install_email_is_the_administrators(admin: TestClient, outbox: list[Ema
     # Saving again without a password keeps it.
     assert admin.put(f"{V1}/admin/email", json={**EMAIL, "password": None}).json()["password_set"]
     assert admin.post(f"{V1}/admin/email/test").json()["sent_to"] == "gavin@example.com"
-    assert str(outbox[-1]["From"]) == "MailStudio <hello@install.example>"
+    assert str(outbox[-1]["From"]) == "StudioApps Campaign <hello@install.example>"
 
 
 def test_signing_up(admin: TestClient, outbox: list[EmailMessage]) -> None:

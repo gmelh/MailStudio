@@ -10,13 +10,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import tokens
-from mailstudio.config import Settings
-from mailstudio.db import connect, now, transaction
-from mailstudio.ids import new_id
-from mailstudio.providers import Outcome, ProviderUnavailable, Result
-from mailstudio.repositories import settings as settings_repo
-from mailstudio.worker import INTERRUPTED, LEASE, Worker
+from studioapps.campaign import tokens
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect, now, transaction
+from studioapps.campaign.ids import new_id
+from studioapps.campaign.providers import Outcome, ProviderUnavailable, Result
+from studioapps.campaign.repositories import settings as settings_repo
+from studioapps.campaign.worker import INTERRUPTED, LEASE, Worker
 
 from .conftest import CONSENT, account_db, default_account
 
@@ -192,7 +192,7 @@ def test_send_reaches_each_subscriber_once_with_their_own_unsubscribe_link(
 
     message = next(m for m in provider.messages if m["To"] == "ada@example.com")
     assert message["Subject"] == "Hi Ada"
-    assert message["X-Mailstudio-Campaign"] == campaign
+    assert message["X-StudioApps-Campaign"] == campaign
     url = str(message["List-Unsubscribe"]).strip("<>")
     token = url.rsplit("/u/", 1)[1]
     conn = connect(account_db(settings))

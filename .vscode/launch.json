@@ -1,24 +1,24 @@
 {
-  // Debug MailStudio: press F5 and pick one of these from the Run and Debug panel.
+  // Debug Campaign: press F5 and pick one of these from the Run and Debug panel.
   "version": "0.2.0",
   "configurations": [
     {
       "name": "Server (with sending worker)",
       "type": "debugpy",
       "request": "launch",
-      "module": "mailstudio.cli",
+      "module": "studioapps.campaign.cli",
       "args": ["serve", "--port", "8080"],
       "cwd": "${workspaceFolder}",
       "env": {
-        "MAILSTUDIO_DATA_DIR": "${workspaceFolder}/data",
-        "MAILSTUDIO_BASE_URL": "http://localhost:8080",
+        "CAMPAIGN_DATA_DIR": "${workspaceFolder}/data",
+        "CAMPAIGN_BASE_URL": "http://localhost:8080",
         // Lets campaigns go to a local SMTP catcher such as Mailpit (docker compose up -d mailpit).
-        "MAILSTUDIO_ALLOW_SMTP_SENDING": "1"
+        "CAMPAIGN_ALLOW_SMTP_SENDING": "1"
       },
       "preLaunchTask": "web: watch",
       "justMyCode": true,
       "console": "integratedTerminal",
-      // Opens MailStudio in your browser as soon as the server is ready.
+      // Opens Campaign in your browser as soon as the server is ready.
       "serverReadyAction": {
         "pattern": "Uvicorn running on",
         "uriFormat": "http://localhost:8080",
@@ -29,19 +29,19 @@
       "name": "Server without worker",
       "type": "debugpy",
       "request": "launch",
-      "module": "mailstudio.cli",
+      "module": "studioapps.campaign.cli",
       "args": ["serve", "--port", "8080"],
       "cwd": "${workspaceFolder}",
       "env": {
-        "MAILSTUDIO_DATA_DIR": "${workspaceFolder}/data",
-        "MAILSTUDIO_BASE_URL": "http://localhost:8080",
-        "MAILSTUDIO_ALLOW_SMTP_SENDING": "1",
-        "MAILSTUDIO_WORKER": "0"
+        "CAMPAIGN_DATA_DIR": "${workspaceFolder}/data",
+        "CAMPAIGN_BASE_URL": "http://localhost:8080",
+        "CAMPAIGN_ALLOW_SMTP_SENDING": "1",
+        "CAMPAIGN_WORKER": "0"
       },
       "preLaunchTask": "web: watch",
       "justMyCode": true,
       "console": "integratedTerminal",
-      // Opens MailStudio in your browser as soon as the server is ready.
+      // Opens Campaign in your browser as soon as the server is ready.
       "serverReadyAction": {
         "pattern": "Uvicorn running on",
         "uriFormat": "http://localhost:8080",
@@ -52,13 +52,13 @@
       "name": "Worker only",
       "type": "debugpy",
       "request": "launch",
-      "module": "mailstudio.cli",
+      "module": "studioapps.campaign.cli",
       "args": ["worker"],
       "cwd": "${workspaceFolder}",
       "env": {
-        "MAILSTUDIO_DATA_DIR": "${workspaceFolder}/data",
-        "MAILSTUDIO_BASE_URL": "http://localhost:8080",
-        "MAILSTUDIO_ALLOW_SMTP_SENDING": "1"
+        "CAMPAIGN_DATA_DIR": "${workspaceFolder}/data",
+        "CAMPAIGN_BASE_URL": "http://localhost:8080",
+        "CAMPAIGN_ALLOW_SMTP_SENDING": "1"
       },
       "justMyCode": true,
       "console": "integratedTerminal"

@@ -28,7 +28,7 @@ export function NoAccount() {
           ? 'Choose an account from the menu at the top right.'
           : session.user.is_admin
             ? 'Start an account from “All accounts on this install”, in the menu at the top right.'
-            : 'You’re not part of any account on this MailStudio. Ask an account’s owner to add you.'}
+            : 'You’re not part of any account on this install. Ask an account’s owner to add you.'}
       </Notice>
     </>
   );
@@ -50,7 +50,7 @@ export function AllAccounts() {
     return (
       <>
         <PageHeader title="Accounts" />
-        <Notice>Only the person who runs this MailStudio can see every account.</Notice>
+        <Notice>Only the person who runs this install can see every account.</Notice>
       </>
     );
   }
@@ -181,7 +181,7 @@ function AccountForm({ info, onSaved }: { info: AccountInfo; onSaved: () => Prom
     <section class="card form-card">
       <h2>Account</h2>
       <p class="muted">This account has its own contacts, lists, campaigns, settings and sending service, kept
-        apart from any other account on this MailStudio.</p>
+        apart from any other account on this install.</p>
       <form onSubmit={rename.onSubmit}>
         {rename.error && <Notice tone="error">{rename.error}</Notice>}
         {saved && <Notice tone="success">Saved.</Notice>}
@@ -254,7 +254,7 @@ function SignupCard() {
       <Loading result={state}>
         {() => state.state === 'ready' && (
           <>
-            {!state.data.email && <Notice>Set up this MailStudio’s email below first: sign-ups and invitations are confirmed by email.</Notice>}
+            {!state.data.email && <Notice>Set up this install’s email below first: sign-ups and invitations are confirmed by email.</Notice>}
             {error && <Notice tone="error">{error}</Notice>}
             {saved && <Notice tone="success">Saved.</Notice>}
             <Select label="Who can sign up" value={state.data.mode} onValue={(v) => void choose(v as SignupMode)} options={MODES}
@@ -293,7 +293,7 @@ function InstallEmailCard() {
   const [config] = useLoad(() => api<InstallEmail>('/admin/email'));
   return (
     <section class="card form-card">
-      <h2>This MailStudio’s email</h2>
+      <h2>This Campaign’s email</h2>
       <p class="muted">An SMTP server for sign-up confirmations, password resets and invitations. It’s separate from each
         account’s sending service: an ordinary mailbox from your email provider is plenty.</p>
       <Loading result={config}>{() => config.state === 'ready' && <InstallEmailForm config={config.data} />}</Loading>

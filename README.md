@@ -1,4 +1,4 @@
-# MailStudio
+# StudioApps Campaign
 
 Self-hosted email campaigns without the marketing machinery.
 One container, SQLite, a section-based editor, and a complete API.
@@ -9,7 +9,7 @@ MIT licensed. [mailstudio.email](https://mailstudio.email)
 | [`server/`](server/README.md) | API and sending worker (Python, FastAPI, SQLite) |
 | [`web/`](web/README.md) | The web app (Preact + TypeScript), served by the server |
 | [`sections/`](sections/README.md) | Section types and their MJML templates, shared by server and editor |
-| [`install/`](install/README.md) | The one-line installer for a server, and the `mailstudio` command it adds |
+| [`install/`](install/README.md) | The one-line installer for a server, and the `campaign` command it adds |
 | [`schema/`](schema/) | JSON Schema for campaign documents (generated) |
 
 ## Install
@@ -24,36 +24,36 @@ Then open the address it gives you and follow **Get set up**. See [install/](ins
 
 ## Behind StudioHub
 
-MailStudio can also run as one of the Studio Apps behind
+Campaign can also run as one of the Studio Apps behind
 [StudioHub](https://getstudioapps.com), which installs it from Account > Apps. StudioHub then
-signs people in, and its accounts and roles (Owner and User) are MailStudio's. Set
-`STUDIO_HUB=on` and MailStudio:
+signs people in, and its accounts and roles (Owner and User) are Campaign's. Set
+`STUDIO_HUB=on` and Campaign:
 
 - serves everything under `STUDIO_BASE_PATH` (e.g. `/mail`), with StudioHub's bar on top;
 - takes the account and person from the gateway's `X-Studio-*` headers, and believes them, and
   `X-Forwarded-For`, only from `STUDIO_GATEWAY_IPS`. Its own login, sign-up, invitations, account
   switching and Users screen are off; people are added, removed and given roles in StudioHub;
-- keeps each account's data in StudioHub's account folder, `MAILSTUDIO_DATA_DIR/<account>/mail/`,
-  and its main database (people, accounts, API keys) in `MAILSTUDIO_DATA_DIR/_apps/mail/`.
-  A StudioHub account is a MailStudio account with the same id. Public links need no
-  `/a/<account id>`: the gateway says which account they're for. `MAILSTUDIO_BASE_URL` may hold
+- keeps each account's data in StudioHub's account folder, `CAMPAIGN_DATA_DIR/<account>/mail/`,
+  and its main database (people, accounts, API keys) in `CAMPAIGN_DATA_DIR/_apps/mail/`.
+  A StudioHub account is a Campaign account with the same id. Public links need no
+  `/a/<account id>`: the gateway says which account they're for. `CAMPAIGN_BASE_URL` may hold
   `{account}` for hosted addresses;
 - answers StudioHub at `/_studio/…` (manifest, health, provisioning, people, sync, and moving
-  MailStudio logins over), checking the hub's signed token against `STUDIO_HUB_URL`'s keys, and
+  Campaign logins over), checking the hub's signed token against `STUDIO_HUB_URL`'s keys, and
   uses `STUDIO_APP_CREDENTIAL` to fetch the user list and report its version.
 
 | Variable | Meaning |
 | --- | --- |
-| `STUDIO_HUB` | `on` behind StudioHub; otherwise MailStudio runs on its own, exactly as before |
+| `STUDIO_HUB` | `on` behind StudioHub; otherwise Campaign runs on its own, exactly as before |
 | `STUDIO_BASE_PATH` | Where the hub serves it, e.g. `/mail` |
 | `STUDIO_GATEWAY_IPS` | The gateway's addresses, comma-separated (the shared Caddy: `172.31.250.2`) |
 | `STUDIO_HUB_URL` | The hub's internal address, e.g. `http://studiohub-app:8090` |
 | `STUDIO_APP_CREDENTIAL` | This install's credential for the hub's API |
 
-StudioHub sets all of these when it installs MailStudio. API keys still work, each on its own
+StudioHub sets all of these when it installs Campaign. API keys still work, each on its own
 account, through `/mail/api/v1/`.
 
-## Working on MailStudio
+## Working on Campaign
 
 See [VS Code Setup](VS%20Code%20Setup.md): setting up, running and debugging in VS Code, local
 test email, the checks, and how the project fits together.

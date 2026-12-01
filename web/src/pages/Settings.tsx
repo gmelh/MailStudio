@@ -40,7 +40,7 @@ function OwnerSettings() {
   const [settings, reload] = useLoad(() => api<Settings>('/settings'));
   return (
     <>
-      <PageHeader title="Settings" intro="This account, your business details and how MailStudio sends email." />
+      <PageHeader title="Settings" intro="This account, your business details and how Campaign sends email." />
       <Loading result={settings}>
         {() => settings.state === 'ready' && (
           <div class="settings">
@@ -198,9 +198,9 @@ function SesKeysGuide({ open }: { open: boolean }) {
         <li>Sign in to <a href="https://console.aws.amazon.com/" target="_blank" rel="noopener">the AWS console</a> (or create a free account).
           Pick the region nearest your subscribers at the top right, and choose the same one below.</li>
         <li>Open <a href="https://console.aws.amazon.com/iam/home#/users" target="_blank" rel="noopener">IAM → Users</a> and choose
-          <strong> Create user</strong>. Name it <code>mailstudio</code>. Don't give it console access.</li>
+          <strong> Create user</strong>. Name it <code>campaign</code>. Don't give it console access.</li>
         <li>On the permissions step, choose <strong>Attach policies directly → Create policy → JSON</strong>, paste the policy below,
-          save it as <code>MailStudio</code>, then attach it to the user.</li>
+          save it as <code>Campaign</code>, then attach it to the user.</li>
         <li>Open the user, go to <strong>Security credentials → Create access key</strong>, choose
           <strong> Application running outside AWS</strong>, and copy both parts into the form below. AWS shows the secret only once:
           if it's lost, create a new key and deactivate the old one.</li>
@@ -211,7 +211,7 @@ function SesKeysGuide({ open }: { open: boolean }) {
           {copied ? 'Copied' : 'Copy policy'}
         </Button>
       </div>
-      <p class="muted small">These permissions let MailStudio send email and set up its own notifications, and nothing else in your account.</p>
+      <p class="muted small">These permissions let Campaign send email and set up its own notifications, and nothing else in your account.</p>
     </details>
   );
 }
@@ -271,7 +271,7 @@ export function DomainCard({ settings, onChecked }: { settings: Settings; onChec
         You add a few records at the company that manages your domain name (where you bought it).</p>
       {!connected && <Notice>{usesSes ? 'Connect Amazon SES above first.' : 'Choose a sending service above first.'}</Notice>}
       {connected && !usesSes && (
-        <Notice>{providerName(active)} checks the signing (DKIM) records itself. {check?.provider_note ?? ''} MailStudio checks DMARC,
+        <Notice>{providerName(active)} checks the signing (DKIM) records itself. {check?.provider_note ?? ''} Campaign checks DMARC,
           which Gmail and Yahoo require, and warns about SPF problems.</Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
@@ -380,11 +380,11 @@ export function NotificationsCard({ settings, onDone }: { settings: Settings; on
   return (
     <section class="card form-card" id="notifications">
       <h2>Bounces and spam reports</h2>
-      <p class="muted">When an address bounces or someone marks your email as spam, Amazon tells MailStudio, and that address is
+      <p class="muted">When an address bounces or someone marks your email as spam, Amazon tells Campaign, and that address is
         never emailed again. Keeping these low protects your ability to send.</p>
       {!connected && <Notice>Connect Amazon SES first.</Notice>}
       {connected && !https && (
-        <Notice tone="error">This needs MailStudio on a secure https:// address, which the installer sets up. This one is {settings.base_url}.</Notice>
+        <Notice tone="error">This needs Campaign on a secure https:// address, which the installer sets up. This one is {settings.base_url}.</Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
       {status === 'confirmed' && <Notice tone="success">Set up and working.</Notice>}

@@ -1,6 +1,6 @@
 """Rebuild sections/social/*.png from Font Awesome Free's SVG icons (CC BY 4.0).
 
-Development only: MailStudio itself just colours the finished PNGs (with Pillow) when an
+Development only: Campaign itself just colours the finished PNGs (with Pillow) when an
 email needs them, so installs don't need any of this.
 
     npm pack @fortawesome/free-brands-svg-icons @fortawesome/free-solid-svg-icons

@@ -257,7 +257,7 @@ function SaveStatus({ state }: { state: SaveState | 'readonly' }) {
 }
 
 /** The canvas shows the email's own background, so its scrollbar is shaded to suit
- * that colour, not MailStudio's light or dark theme. */
+ * that colour, not Campaign's light or dark theme. */
 function scrollbarFor(background: string): Record<string, string> {
   const hex = /^#[0-9a-f]{6}$/i.test(background) ? background : '#ffffff';
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];

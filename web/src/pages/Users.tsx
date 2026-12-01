@@ -143,7 +143,7 @@ function AddUser({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
           value={password}
           onValue={setPassword}
           autoComplete="off"
-          hint="Only needed if they can't log in to this MailStudio yet. Pass it on to them privately; they can change it after logging in."
+          hint="Only needed if they can't log in to this install yet. Pass it on to them privately; they can change it after logging in."
         />
       )}
       <div class="actions">

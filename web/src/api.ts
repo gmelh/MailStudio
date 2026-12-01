@@ -1,5 +1,5 @@
 /**
- * Talking to the MailStudio API from the browser.
+ * Talking to the Campaign API from the browser.
  *
  * The session cookie travels automatically. Every change also carries the
  * session's CSRF token, which the server checks so other websites can't act
@@ -255,9 +255,9 @@ export interface SectionLibrary {
 export type TemplateCategory = 'newsletter' | 'promotion' | 'event' | 'announcement' | 'welcome' | 'other';
 export type TemplateColours = 'template' | 'brand';
 
-/** A designed email to start a campaign from (see server/mailstudio/gallery.py). */
+/** A designed email to start a campaign from (see server/studioapps/campaign/gallery.py). */
 export interface EmailTemplate {
-  format: 'mailstudio-template';
+  format: 'campaign-template' | 'mailstudio-template';
   version: 1;
   id: string;
   name: string;

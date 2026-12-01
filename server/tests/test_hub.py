@@ -1,4 +1,4 @@
-"""Behind StudioHub: its accounts and people are MailStudio's, sign-in comes from the gateway,
+"""Behind StudioHub: its accounts and people are Campaign's, sign-in comes from the gateway,
 each account's data is in the hub's account folder, and the hub's calls are signed."""
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from fastapi.testclient import TestClient
 
-from mailstudio import hub, tenancy
-from mailstudio.accounts import hash_password
-from mailstudio.app import create_app
-from mailstudio.auth import ALL_SCOPES, create_key
-from mailstudio.config import Settings
-from mailstudio.db import connect, transaction
+from studioapps.campaign import hub, tenancy
+from studioapps.campaign.accounts import hash_password
+from studioapps.campaign.app import create_app
+from studioapps.campaign.auth import ALL_SCOPES, create_key
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect, transaction
 
 KEY = Ed25519PrivateKey.generate()
 KID = "kid_test"
@@ -125,7 +125,7 @@ def test_only_the_gateway_gets_in(behind: Settings) -> None:
         assert other.get("/_studio/health").json()["status"] == "ok"
 
 
-def test_the_hubs_account_is_mailstudios(client: TestClient, behind: Settings) -> None:
+def test_the_hubs_account_is_campaigns(client: TestClient, behind: Settings) -> None:
     status = client.get("/mail/api/v1/auth/status", headers=person()).json()
     assert status["hub"] is True and status["setup_required"] is False and status["signup"] == "closed"
     me = status["user"]
@@ -136,8 +136,8 @@ def test_the_hubs_account_is_mailstudios(client: TestClient, behind: Settings) -
     # Its data is in the hub's account folder; the main database is the app's own.
     root = behind.hub_root
     assert root is not None
-    assert (root / "acme-bakery" / "mail" / "mailstudio.db").is_file()
-    assert (root / "_apps" / "mail" / "mailstudio.db").is_file()
+    assert (root / "acme-bakery" / "mail" / "campaign.db").is_file()
+    assert (root / "_apps" / "mail" / "campaign.db").is_file()
     assert not (root / "_apps" / "mail" / "accounts").exists()
 
     # Each account has its own data.
@@ -148,7 +148,7 @@ def test_the_hubs_account_is_mailstudios(client: TestClient, behind: Settings) -
     ]
     other = person(account="other-shop", user="usr_bo", email="bo@example.com")
     assert client.get("/mail/api/v1/lists", headers=other).json()["data"] == []
-    assert (root / "other-shop" / "mail" / "mailstudio.db").is_file()
+    assert (root / "other-shop" / "mail" / "campaign.db").is_file()
     # The sending worker finds both, by way of the accounts table.
     assert {p.folder.parent.name for p in tenancy.places(behind)} == {"acme-bakery", "other-shop"}
 
@@ -208,7 +208,7 @@ def test_api_keys_work_on_their_own_account_only(client: TestClient, behind: Set
 
 def test_public_pages_are_the_accounts(client: TestClient) -> None:
     client.get("/mail/api/v1/auth/status", headers=person())
-    # MailStudio answers (a bad link), rather than "no such account".
+    # Campaign answers (a bad link), rather than "no such account".
     assert client.get("/mail/u/not-a-token", headers=public()).status_code == 400
     assert client.get(f"/mail/a/{OTHER}/u/not-a-token", headers=public()).status_code == 404
 
@@ -233,7 +233,7 @@ def test_the_hubs_calls_need_its_signature(client: TestClient, behind: Settings)
     assert made.json()["provisioned"] is True
     assert main_row(behind, "SELECT hub_username FROM accounts WHERE id = ?", ACME)[0] == "acme-bakery"
     assert (
-        behind.hub_root is not None and (behind.hub_root / "acme-bakery" / "mail" / "mailstudio.db").is_file()
+        behind.hub_root is not None and (behind.hub_root / "acme-bakery" / "mail" / "campaign.db").is_file()
     )
 
 
@@ -314,7 +314,7 @@ def test_logins_move_to_the_hub(client: TestClient, behind: Settings) -> None:
     assert (
         client.get("/mail/api/v1/auth/status", headers=person()).json()["user"]["user"]["id"] == "user_local"
     )
-    # She's chosen a StudioHub password: the hub has her MailStudio login removed.
+    # She's chosen a StudioHub password: the hub has her Campaign login removed.
     assert client.delete(f"{base}/local-users/user_local", headers=signed).status_code == 204
     assert client.get(f"{base}/local-users", headers=signed).json()["data"] == []
     assert client.delete(f"{base}/local-users/user_nobody", headers=signed).status_code == 404

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The MailStudio Book</title>
+<title>The Campaign Book</title>
 <style>
   @page { size: A4; margin: 22mm 20mm 24mm 20mm; }
   :root {
@@ -119,7 +119,7 @@
   <div class="mark">✉ <span>Mail</span>Studio</div>
   <div>
     <div class="band"></div>
-    <h1>The MailStudio Book</h1>
+    <h1>The Campaign Book</h1>
     <p class="sub">Install it on your own server, get it ready to send, and write your first email campaign. Step by step, no technical background needed.</p>
   </div>
   <div class="foot">Version 0.8 · mailstudio.email · MIT licence</div>
@@ -136,7 +136,7 @@
   <header>
     <div class="kicker">Start here</div>
     <h1>How to use this book</h1>
-    <p class="lead">MailStudio is email campaign software that runs on a server you rent. You own the server, your subscriber list and everything you send. Nobody charges you per contact.</p>
+    <p class="lead">Campaign is email campaign software that runs on a server you rent. You own the server, your subscriber list and everything you send. Nobody charges you per contact.</p>
   </header>
 
   <p>This book takes you from nothing to a sent campaign. Work through it in order the first time. Afterwards, Parts 3 and 4 are there to look things up.</p>
@@ -157,7 +157,7 @@
 
   <h2>Typing commands</h2>
   <p>A few steps in Part 1 ask you to type a command into your server. They look like this:</p>
-  <pre>mailstudio status</pre>
+  <pre>campaign status</pre>
   <p>Type (or paste) the whole line exactly as shown, then press <kbd>Enter</kbd>. Lines starting with <code>#</code> are notes, not commands. That's all the command line you'll need: everything else happens in your web browser.</p>
 </section>
 
@@ -165,7 +165,7 @@
 <section class="part" data-toc-part="Part 1 · Install">
   <div class="kicker">Part 1</div>
   <h1>Install</h1>
-  <p>Rent a small server, give it an address like mail.yourbusiness.com, and run the installer. At the end you'll have MailStudio running securely at that address.</p>
+  <p>Rent a small server, give it an address like mail.yourbusiness.com, and run the installer. At the end you'll have Campaign running securely at that address.</p>
 </section>
 
 <section class="chapter" data-toc="Before you start">
@@ -190,25 +190,25 @@
   <p>Three things work together, and it helps to know which is which:</p>
   <table>
     <tr><th style="width:26%">Piece</th><th>What it does</th><th style="width:26%">Where it lives</th></tr>
-    <tr><td><strong>MailStudio</strong></td><td>Where you keep your contacts, design emails and press Send. It runs on your server.</td><td>Your server, at e.g. <code>mail.yourbusiness.com</code></td></tr>
-    <tr><td><strong>Your sending service</strong></td><td>Postmark, Mailgun, SMTP2GO, AuthSMTP, Amazon SES or another mail server. It actually delivers the emails, and tells MailStudio about bounces and spam reports. MailStudio hands each email to it.</td><td>Your own account with that service</td></tr>
+    <tr><td><strong>Campaign</strong></td><td>Where you keep your contacts, design emails and press Send. It runs on your server.</td><td>Your server, at e.g. <code>mail.yourbusiness.com</code></td></tr>
+    <tr><td><strong>Your sending service</strong></td><td>Postmark, Mailgun, SMTP2GO, AuthSMTP, Amazon SES or another mail server. It actually delivers the emails, and tells Campaign about bounces and spam reports. Campaign hands each email to it.</td><td>Your own account with that service</td></tr>
     <tr><td><strong>Your domain's DNS</strong></td><td>The public address book for your domain. You add a few records so the world can find your server and trust your emails.</td><td>Where you manage your domain</td></tr>
   </table>
   <p>Your server never delivers email itself, so it doesn't matter that many hosting companies block the port mail servers use to talk to each other (port 25). Everything goes through your sending service: most are reached over ordinary web connections, and SMTP services over ports 587 or 2525, which hosting companies rarely block.</p>
 
-  <h2>Choose your MailStudio address</h2>
-  <p>MailStudio needs its own address. A subdomain of your website works best. For example, if your website is <code>yourbusiness.com</code>, use:</p>
+  <h2>Choose your Campaign address</h2>
+  <p>Campaign needs its own address. A subdomain of your website works best. For example, if your website is <code>yourbusiness.com</code>, use:</p>
   <pre>mail.yourbusiness.com</pre>
   <p>This is where you'll log in, where your signup page lives, and where unsubscribe links point. Your subscribers will see it in links, so keep it tidy. You'll use it in Chapter 3.</p>
 
-  <div class="box tip"><span class="box-title">Tip</span><p>Keep a note open while you work through Parts 1 and 2 and jot down your server's IP address, your MailStudio address, and which sending service you chose (with Amazon SES, your AWS region too). You'll need them more than once.</p></div>
+  <div class="box tip"><span class="box-title">Tip</span><p>Keep a note open while you work through Parts 1 and 2 and jot down your server's IP address, your Campaign address, and which sending service you chose (with Amazon SES, your AWS region too). You'll need them more than once.</p></div>
 </section>
 
 <section class="chapter" data-toc="Rent a server">
   <header>
     <div class="kicker">Chapter 2</div>
     <h1>Rent a server</h1>
-    <p class="lead">A virtual private server (VPS) is a small computer in a data centre that you rent by the month. MailStudio needs only the smallest kind.</p>
+    <p class="lead">A virtual private server (VPS) is a small computer in a data centre that you rent by the month. Campaign needs only the smallest kind.</p>
   </header>
 
   <h2>Pick a provider</h2>
@@ -219,13 +219,13 @@
     <li><strong>Choose the operating system.</strong> Pick <span class="ui">Ubuntu 24.04 LTS</span> (Debian 12 also works).</li>
     <li><strong>Choose the size.</strong> 1 GB of memory and 25 GB of disk is plenty for tens of thousands of subscribers.</li>
     <li><strong>Choose the location</strong> nearest you, for example Sydney or Melbourne.</li>
-    <li><strong>Keep a public IPv4 address.</strong> In the network options, make sure <span class="ui">Public IPv4</span> is on. Some providers offer cheaper IPv6-only or private-network-only servers: MailStudio can't run on those. IPv6 can be on as well; that's fine.</li>
+    <li><strong>Keep a public IPv4 address.</strong> In the network options, make sure <span class="ui">Public IPv4</span> is on. Some providers offer cheaper IPv6-only or private-network-only servers: Campaign can't run on those. IPv6 can be on as well; that's fine.</li>
     <li><strong>Turn on automatic backups or snapshots</strong> if the provider offers them. It's usually a dollar or two a month, and it's the simplest insurance you can buy.</li>
     <li><strong>Set how you'll log in.</strong> An SSH key is more secure; a root password is fine to start with. If you choose a password, make it long and save it in your password manager.</li>
     <li><strong>Create it</strong>, then copy the server's <strong>IPv4 address</strong> from the dashboard. It looks like <code>203.0.113.25</code>. Write it down.</li>
   </ol>
 
-  <div class="box warn"><span class="box-title">Watch out</span><p>Some providers put a firewall in front of your server in their dashboard. If yours does, allow incoming <strong>ports 80 and 443</strong> (web traffic). MailStudio's installer opens them on the server itself, but it can't change the provider's firewall.</p></div>
+  <div class="box warn"><span class="box-title">Watch out</span><p>Some providers put a firewall in front of your server in their dashboard. If yours does, allow incoming <strong>ports 80 and 443</strong> (web traffic). Campaign's installer opens them on the server itself, but it can't change the provider's firewall.</p></div>
 
   <h2>Connect to the server</h2>
   <p>You'll type a few commands on the server. Most providers have a <span class="ui">Console</span> button in the dashboard that opens one in your browser. Or connect from your own computer:</p>
@@ -269,7 +269,7 @@
     <li><strong>Save it.</strong> It usually starts working within a few minutes, though it can take up to an hour.</li>
   </ol>
 
-  <div class="box warn"><span class="box-title">Using Cloudflare?</span><p>Set the record to <strong>DNS only</strong> (a grey cloud, not orange) while you install. Caddy, the part of MailStudio that handles the secure certificate, needs to reach your server directly.</p></div>
+  <div class="box warn"><span class="box-title">Using Cloudflare?</span><p>Set the record to <strong>DNS only</strong> (a grey cloud, not orange) while you install. Caddy, the part of Campaign that handles the secure certificate, needs to reach your server directly.</p></div>
 
   <h2>Check it's working</h2>
   <p>On your server, type:</p>
@@ -281,7 +281,7 @@
   <header>
     <div class="kicker">Chapter 4</div>
     <h1>Run the installer</h1>
-    <p class="lead">One command does the rest: it installs Docker, sets up MailStudio with a secure https:// address, adds a daily backup and a <code>mailstudio</code> command for looking after it.</p>
+    <p class="lead">One command does the rest: it installs Docker, sets up Campaign with a secure https:// address, adds a daily backup and a <code>campaign</code> command for looking after it.</p>
   </header>
 
   <div class="box warn"><span class="box-title">bash, not sh</span><p>Type the command exactly as shown, ending in <code>| sudo bash</code>. With <code>| sh</code> the installer just tells you to use bash.</p></div>
@@ -290,18 +290,18 @@
     <li><strong>On your server, run:</strong>
       <pre>curl -fsSL https://getstudioapps.com/mail | sudo bash</pre>
     </li>
-    <li><strong>Enter your MailStudio address</strong> when asked, e.g. <code>mail.yourbusiness.com</code>.</li>
+    <li><strong>Enter your Campaign address</strong> when asked, e.g. <code>mail.yourbusiness.com</code>.</li>
     <li><strong>Enter your email address</strong> when asked (optional). Let's Encrypt, which issues the free security certificate, uses it only to warn you if something's wrong with it.</li>
     <li><strong>Wait.</strong> Installing Docker takes a minute or two the first time, then the certificate usually takes under a minute.</li>
   </ol>
 
   <h2>What you'll see</h2>
-  <pre>MailStudio installer
+  <pre>Campaign installer
 
 ==> Checking this server
 ✓ Ubuntu 24.04 LTS, x86_64, 1963 MB memory
 
-==> Your MailStudio address
+==> Your Campaign address
 Address: mail.yourbusiness.com
 Your email, for certificate notices (optional): you@yourbusiness.com
 ✓ https://mail.yourbusiness.com
@@ -312,15 +312,15 @@ Your email, for certificate notices (optional): you@yourbusiness.com
 ==> Checking mail.yourbusiness.com points to this server
 ✓ mail.yourbusiness.com → 203.0.113.25
 
-==> Writing the setup to /opt/mailstudio
+==> Writing the setup to /opt/campaign
 ✓ compose.yml, Caddyfile and .env
-✓ Added the 'mailstudio' command and a daily backup
+✓ Added the 'campaign' command and a daily backup
 
-==> Starting MailStudio
+==> Starting Campaign
 Waiting for the HTTPS certificate (usually under a minute)...
 ✓ Running at https://mail.yourbusiness.com
 
-MailStudio is installed.
+Campaign is installed.
 
   Open https://mail.yourbusiness.com to create your account. Do it now:
   the first person to open it becomes the owner.</pre>
@@ -330,9 +330,9 @@ MailStudio is installed.
     <tr><th style="width:38%">Message</th><th>What to do</th></tr>
     <tr><td>“… points to: nothing yet. It needs to point to this server”</td><td>Your A record isn't visible yet, or has the wrong IP. Check Chapter 3, wait a few minutes, then press <kbd>Enter</kbd> to check again.</td></tr>
     <tr><td>“Something else is using port 80 or 443”</td><td>Another web server came with the server image. The message shows its name; stop it as suggested (e.g. <code>systemctl disable --now nginx</code>), then run the installer again.</td></tr>
-    <tr><td>“MailStudio started, but https://… isn't answering yet”</td><td>Usually the provider's firewall is blocking ports 80 and 443 (see Chapter 2), or the A record is wrong. Fix it, then run <code>mailstudio logs caddy</code> to watch Caddy try again. It retries by itself.</td></tr>
+    <tr><td>“Campaign started, but https://… isn't answering yet”</td><td>Usually the provider's firewall is blocking ports 80 and 443 (see Chapter 2), or the A record is wrong. Fix it, then run <code>campaign logs caddy</code> to watch Caddy try again. It retries by itself.</td></tr>
     <tr><td>“Run it as root”</td><td>Put <code>sudo</code> before <code>bash</code>, exactly as in step 1.</td></tr>
-    <tr><td>“MailStudio's installer needs bash”</td><td>You typed <code>| sh</code>. Use <code>| sudo bash</code>, exactly as in step 1.</td></tr>
+    <tr><td>“Campaign's installer needs bash”</td><td>You typed <code>| sh</code>. Use <code>| sudo bash</code>, exactly as in step 1.</td></tr>
     <tr><td>“This server has no public IPv4 address”</td><td>The server was created without one (Chapter 2, step 4). Turn it on in the provider's dashboard and restart the server, or create a new server with Public IPv4 on.</td></tr>
     <tr><td>“This server can't reach the internet”</td><td>Outgoing connections are blocked. Check the provider's firewall settings for the server: outgoing traffic must be allowed.</td></tr>
     <tr><td>“The installer stopped unexpectedly (line …)”</td><td>Something nobody planned for. Run the installer again; if it stops at the same place, report it with everything it printed.</td></tr>
@@ -345,13 +345,13 @@ MailStudio is installed.
   <header>
     <div class="kicker">Chapter 5</div>
     <h1>Create your account</h1>
-    <p class="lead">Open your MailStudio address in a web browser straight away.</p>
+    <p class="lead">Open your Campaign address in a web browser straight away.</p>
   </header>
 
   <div class="box stop"><span class="box-title">Do this straight away</span><p>Until an account exists, the first person to open the address becomes the owner. Create yours as soon as the installer finishes.</p></div>
 
   <ol class="steps">
-    <li><strong>Open</strong> <code>https://mail.yourbusiness.com</code>. You'll see <span class="ui">Welcome to MailStudio</span>.</li>
+    <li><strong>Open</strong> <code>https://mail.yourbusiness.com</code>. You'll see <span class="ui">Welcome to Campaign</span>.</li>
     <li><strong>Enter your name, email and a password</strong> of at least 10 characters. A few random words works well, or let your password manager make one.</li>
     <li><strong>Choose</strong> <span class="ui">Create account</span>. You go straight to <span class="ui">Get set up</span>, the guide for Part 2.</li>
   </ol>
@@ -392,7 +392,7 @@ MailStudio is installed.
   <header>
     <div class="kicker">Chapter 7</div>
     <h1>Choose how your emails are sent</h1>
-    <p class="lead">A sending service delivers your emails and reports back on bounces and spam complaints. You sign up with one, give MailStudio its key or login, and MailStudio checks the connection.</p>
+    <p class="lead">A sending service delivers your emails and reports back on bounces and spam complaints. You sign up with one, give Campaign its key or login, and Campaign checks the connection.</p>
   </header>
 
   <figure><img src="img/provider-chooser.png"><figcaption>Step 3 in Get set up (also under Settings → Sending service). Pick a service and its form and instructions appear underneath.</figcaption></figure>
@@ -404,7 +404,7 @@ MailStudio is installed.
     <tr><td><strong>Postmark</strong></td><td>Excellent delivery and helpful support. Newsletters go through a separate “Broadcasts” stream.</td><td>Quick, though Postmark approves new accounts before they can email anyone.</td></tr>
     <tr><td><strong>Mailgun</strong></td><td>Popular and flexible, with US or EU data storage.</td><td>Quick.</td></tr>
     <tr><td><strong>SMTP2GO</strong></td><td>Fast signup and a simple dashboard.</td><td>Quick.</td></tr>
-    <tr><td><strong>AuthSMTP</strong></td><td>A long-running SMTP relay. Bounces arrive in a mailbox that MailStudio reads.</td><td>Quick, plus a bounce mailbox.</td></tr>
+    <tr><td><strong>AuthSMTP</strong></td><td>A long-running SMTP relay. Bounces arrive in a mailbox that Campaign reads.</td><td>Quick, plus a bounce mailbox.</td></tr>
     <tr><td><strong>Amazon SES</strong></td><td>The cheapest at volume.</td><td>The most work: an AWS account, a user with permissions, and a request to leave the “sandbox”.</td></tr>
     <tr><td><strong>Other SMTP server</strong></td><td>Any service or mail server that accepts SMTP logins.</td><td>Depends on the service, plus a bounce mailbox.</td></tr>
   </table>
@@ -416,70 +416,70 @@ MailStudio is installed.
     <li><strong>Create a server</strong> in Postmark (or open yours).</li>
     <li><strong>Add a Broadcasts stream.</strong> Newsletters must go through one. Under <span class="ui">Message Streams</span>, add a Broadcasts stream if the server doesn't have one. Its ID is usually <code>broadcast</code>.</li>
     <li><strong>Copy the Server API token</strong> from the server's <span class="ui">API Tokens</span> tab.</li>
-    <li><strong>In MailStudio,</strong> choose <span class="ui">Postmark</span>, paste the token, check the Broadcast stream ID, and choose <span class="ui">Save and check</span>.</li>
+    <li><strong>In Campaign,</strong> choose <span class="ui">Postmark</span>, paste the token, check the Broadcast stream ID, and choose <span class="ui">Save and check</span>.</li>
   </ol>
-  <p>Postmark adds its own unsubscribe link to broadcasts as well as MailStudio's, until its support team switches that off for your stream on request. Once they have, tick <span class="ui">Postmark lets me manage unsubscribes myself</span>. Either way, people who unsubscribe through Postmark's link are unsubscribed in MailStudio too (Chapter 9).</p>
+  <p>Postmark adds its own unsubscribe link to broadcasts as well as Campaign's, until its support team switches that off for your stream on request. Once they have, tick <span class="ui">Postmark lets me manage unsubscribes myself</span>. Either way, people who unsubscribe through Postmark's link are unsubscribed in Campaign too (Chapter 9).</p>
 
   <h2>Mailgun</h2>
   <ol class="steps">
     <li><strong>Add your sending domain</strong> under <span class="ui">Sending → Domains</span>, and add the DNS records Mailgun shows (Chapter 8).</li>
     <li><strong>Create an API key</strong> under <span class="ui">API Security</span>, and copy the <strong>HTTP webhook signing key</strong> from the same page.</li>
-    <li><strong>In MailStudio,</strong> choose <span class="ui">Mailgun</span>, paste both keys, enter the sending domain exactly as Mailgun lists it, choose <span class="ui">EU</span> if your Mailgun account is in its EU region, and choose <span class="ui">Save and check</span>.</li>
+    <li><strong>In Campaign,</strong> choose <span class="ui">Mailgun</span>, paste both keys, enter the sending domain exactly as Mailgun lists it, choose <span class="ui">EU</span> if your Mailgun account is in its EU region, and choose <span class="ui">Save and check</span>.</li>
   </ol>
 
   <h2>SMTP2GO</h2>
   <ol class="steps">
     <li><strong>Verify your sending domain</strong> under <span class="ui">Sending → Verified Senders</span> (Chapter 8).</li>
     <li><strong>Create an API key</strong> under <span class="ui">Sending → API Keys</span>. Let it send email (MIME) and read stats.</li>
-    <li><strong>In MailStudio,</strong> choose <span class="ui">SMTP2GO</span>, paste the key, and choose <span class="ui">Save and check</span>.</li>
+    <li><strong>In Campaign,</strong> choose <span class="ui">SMTP2GO</span>, paste the key, and choose <span class="ui">Save and check</span>.</li>
   </ol>
 
   <h2>AuthSMTP, or another SMTP server</h2>
   <ol class="steps">
-    <li><strong>Enter the SMTP server, port, username and password.</strong> For AuthSMTP these are in its welcome email, and MailStudio fills in <code>mail.authsmtp.com</code> and port 2525, which gets through most firewalls. Leave <span class="ui">Security</span> on <span class="ui">STARTTLS</span> for ports 587 and 2525, or choose <span class="ui">TLS</span> for port 465.</li>
-    <li><strong>Choose a bounce address</strong>, a mailbox used only for bounce reports, such as <code>bounces@yourbusiness.com</code>, and enter its IMAP login (the details your email provider gives for mail apps). SMTP can't report bounces directly, so they go to this mailbox, and MailStudio reads it every five minutes.</li>
+    <li><strong>Enter the SMTP server, port, username and password.</strong> For AuthSMTP these are in its welcome email, and Campaign fills in <code>mail.authsmtp.com</code> and port 2525, which gets through most firewalls. Leave <span class="ui">Security</span> on <span class="ui">STARTTLS</span> for ports 587 and 2525, or choose <span class="ui">TLS</span> for port 465.</li>
+    <li><strong>Choose a bounce address</strong>, a mailbox used only for bounce reports, such as <code>bounces@yourbusiness.com</code>, and enter its IMAP login (the details your email provider gives for mail apps). SMTP can't report bounces directly, so they go to this mailbox, and Campaign reads it every five minutes.</li>
     <li><strong>With AuthSMTP,</strong> authorise both your from address and the bounce address in the AuthSMTP control panel. It refuses mail from addresses it doesn't know.</li>
     <li><strong>Choose</strong> <span class="ui">Save and check</span>.</li>
   </ol>
 
   <h2>Amazon SES</h2>
-  <p>Amazon Simple Email Service needs the most setup: you'll create a user in your AWS account that's allowed to send email and nothing else, give MailStudio its keys, and later ask Amazon to let you send to anyone (Chapter 10).</p>
+  <p>Amazon Simple Email Service needs the most setup: you'll create a user in your AWS account that's allowed to send email and nothing else, give Campaign its keys, and later ask Amazon to let you send to anyone (Chapter 10).</p>
   <div class="box need"><span class="box-title">You'll need</span><p>An Amazon Web Services account. If you don't have one, create it at <code>aws.amazon.com</code> (it asks for a card and a phone number). Then sign in to the AWS console.</p></div>
 
   <h3>Choose your region</h3>
   <p>At the top right of the AWS console is a region menu. Pick the one nearest your subscribers, for example <span class="ui">Asia Pacific (Sydney) ap-southeast-2</span>, and stay in it for every Amazon step in this part. Amazon SES settings are separate in each region.</p>
 
-  <h3>Create a user for MailStudio</h3>
+  <h3>Create a user for Campaign</h3>
   <figure><img src="img/ses-guide.png"><figcaption>Choosing Amazon SES shows these instructions, with the permissions ready to copy.</figcaption></figure>
   <ol class="steps">
-    <li><strong>Copy the permissions.</strong> In MailStudio, choose <span class="ui">Copy policy</span>. (It's also printed in Appendix C.)</li>
+    <li><strong>Copy the permissions.</strong> In Campaign, choose <span class="ui">Copy policy</span>. (It's also printed in Appendix C.)</li>
     <li><strong>Open IAM.</strong> In the AWS console, search for <span class="ui">IAM</span> and open it, then choose <span class="ui">Users → Create user</span>.</li>
-    <li><strong>Name it</strong> <code>mailstudio</code>. Leave <span class="ui">Provide user access to the AWS Management Console</span> unticked: this user is only for MailStudio. Choose <span class="ui">Next</span>.</li>
-    <li><strong>Add the permissions.</strong> Choose <span class="ui">Attach policies directly</span>, then <span class="ui">Create policy</span>. A new tab opens. Choose <span class="ui">JSON</span>, delete what's there, paste the policy, choose <span class="ui">Next</span>, name it <code>MailStudio</code> and choose <span class="ui">Create policy</span>.</li>
-    <li><strong>Attach it.</strong> Back in the first tab, refresh the policy list, search for <code>MailStudio</code>, tick it, then <span class="ui">Next → Create user</span>.</li>
+    <li><strong>Name it</strong> <code>campaign</code>. Leave <span class="ui">Provide user access to the AWS Management Console</span> unticked: this user is only for Campaign. Choose <span class="ui">Next</span>.</li>
+    <li><strong>Add the permissions.</strong> Choose <span class="ui">Attach policies directly</span>, then <span class="ui">Create policy</span>. A new tab opens. Choose <span class="ui">JSON</span>, delete what's there, paste the policy, choose <span class="ui">Next</span>, name it <code>Campaign</code> and choose <span class="ui">Create policy</span>.</li>
+    <li><strong>Attach it.</strong> Back in the first tab, refresh the policy list, search for <code>Campaign</code>, tick it, then <span class="ui">Next → Create user</span>.</li>
     <li><strong>Create the keys.</strong> Open the new user, go to <span class="ui">Security credentials → Create access key</span>, choose <span class="ui">Application running outside AWS</span>, then <span class="ui">Next → Create access key</span>.</li>
     <li><strong>Copy both keys</strong>: the <strong>Access key ID</strong> (starts with <code>AKIA</code>) and the <strong>Secret access key</strong>. The secret is shown only once; if you lose it, delete the key and make another.</li>
   </ol>
 
-  <h3>Enter them in MailStudio</h3>
+  <h3>Enter them in Campaign</h3>
   <ol class="steps">
     <li><strong>Choose the same region</strong> in the <span class="ui">Region</span> menu.</li>
     <li><strong>Paste the Access key ID and Secret access key.</strong></li>
-    <li><strong>Choose</strong> <span class="ui">Save and check</span>. MailStudio asks Amazon about your account and shows <span class="ui">Connected</span>, the account's limits, and any warnings.</li>
+    <li><strong>Choose</strong> <span class="ui">Save and check</span>. Campaign asks Amazon about your account and shows <span class="ui">Connected</span>, the account's limits, and any warnings.</li>
   </ol>
   <figure class="half"><img src="img/ses-card.png"><figcaption>The Amazon SES form. Once saved, the secret is never shown again; type in it only to replace it.</figcaption></figure>
   <p>You'll almost certainly see “<em>Your SES account is in the sandbox</em>”. That's normal for every new account, and Chapter 10 deals with it.</p>
 
   <h2>When it's connected</h2>
-  <p><span class="ui">Save and check</span> shows a green message when MailStudio could log in, or says what went wrong, usually a key pasted with a space at the end or the wrong region. Step 3 then ticks itself off.</p>
-  <div class="box stop"><span class="box-title">Keep keys and passwords secret</span><p>Anyone with them can send email as you. Don't email them or put them in a shared document. Once saved, MailStudio never shows them again. If one leaks, delete it in the service's dashboard straight away, create a new one, and paste it into MailStudio.</p></div>
+  <p><span class="ui">Save and check</span> shows a green message when Campaign could log in, or says what went wrong, usually a key pasted with a space at the end or the wrong region. Step 3 then ticks itself off.</p>
+  <div class="box stop"><span class="box-title">Keep keys and passwords secret</span><p>Anyone with them can send email as you. Don't email them or put them in a shared document. Once saved, Campaign never shows them again. If one leaks, delete it in the service's dashboard straight away, create a new one, and paste it into Campaign.</p></div>
 </section>
 
 <section class="chapter" data-toc="Prove your emails are really from you">
   <header>
     <div class="kicker">Chapter 8</div>
     <h1>Prove your emails are really from you</h1>
-    <p class="lead">Inboxes trust email that's cryptographically signed by the domain it claims to come from. You'll add a few records to your domain's DNS, and MailStudio checks them for you.</p>
+    <p class="lead">Inboxes trust email that's cryptographically signed by the domain it claims to come from. You'll add a few records to your domain's DNS, and Campaign checks them for you.</p>
   </header>
 
   <p>Two kinds of record matter. <strong>DKIM</strong> records let your sending service sign your emails on your domain's behalf; each service gives you its own. One <strong>DMARC</strong> record tells inboxes what to do with email that claims to be from you but isn't signed; Gmail and Yahoo require one from bulk senders. Open step 4 (or <span class="ui">Settings → Sending domain</span>): the domain from your from address is already filled in.</p>
@@ -488,12 +488,12 @@ MailStudio is installed.
   <ol class="steps">
     <li><strong>Add your domain in the service's dashboard</strong>, as step 4 describes for your service (for example <span class="ui">Sender Signatures → Domains</span> in Postmark, or <span class="ui">Sending → Domains</span> in Mailgun). It shows the DKIM records to add, and sometimes a Return-Path or SPF record.</li>
     <li><strong>Add each record</strong> at your DNS provider, the same way you added the A record in Chapter 3, and let the service verify them. The service checks its own records.</li>
-    <li><strong>Add the DMARC record</strong> that MailStudio shows, if your domain doesn't have one yet, and choose <span class="ui">Check again</span>. Step 4 ticks itself off once DMARC is found and nothing is wrong with SPF.</li>
+    <li><strong>Add the DMARC record</strong> that Campaign shows, if your domain doesn't have one yet, and choose <span class="ui">Check again</span>. Step 4 ticks itself off once DMARC is found and nothing is wrong with SPF.</li>
   </ol>
 
   <h2>With Amazon SES</h2>
   <ol class="steps">
-    <li><strong>Choose</strong> <span class="ui">Set up</span>. MailStudio registers the domain with Amazon and lists the records to add.</li>
+    <li><strong>Choose</strong> <span class="ui">Set up</span>. Campaign registers the domain with Amazon and lists the records to add.</li>
     <li><strong>Add each record</strong> at your DNS provider. Each one has a <span class="ui">Copy</span> button for the name and the value.</li>
     <li><strong>Choose</strong> <span class="ui">Check again</span> after a few minutes. Each record shows <span class="ui">✓ Found</span> when it's right. Amazon then verifies the domain, which can take up to an hour or so after the records appear.</li>
   </ol>
@@ -503,44 +503,44 @@ MailStudio is installed.
   <table>
     <tr><th style="width:12%">Type</th><th style="width:44%">Name (host)</th><th>Why</th></tr>
     <tr><td>CNAME or TXT</td><td><code>xxxx._domainkey.yourbusiness.com</code><br><span class="small">one to three, with long codes</span></td><td><strong>DKIM.</strong> Your sending service signs your emails with it. Amazon SES uses three CNAMEs pointing to values ending in <code>.dkim.amazonses.com</code>; other services show theirs in their dashboard.</td></tr>
-    <tr><td>TXT</td><td><code>_dmarc.yourbusiness.com</code></td><td><strong>DMARC.</strong> Required by Gmail and Yahoo for bulk senders. MailStudio suggests <code>v=DMARC1; p=none; rua=mailto:dmarc@yourbusiness.com</code>, which asks for reports without blocking anything.</td></tr>
+    <tr><td>TXT</td><td><code>_dmarc.yourbusiness.com</code></td><td><strong>DMARC.</strong> Required by Gmail and Yahoo for bulk senders. Campaign suggests <code>v=DMARC1; p=none; rua=mailto:dmarc@yourbusiness.com</code>, which asks for reports without blocking anything.</td></tr>
     <tr><td>TXT</td><td><code>yourbusiness.com</code></td><td><strong>SPF</strong>, only if your service asks for it. Your domain may have just one SPF record, so add the service's part to the one you have rather than adding a second.</td></tr>
   </table>
 
   <div class="box warn"><span class="box-title">The most common mistake</span><p>Many DNS providers add your domain to the end of the name automatically. If yours does, enter only the part before <code>.yourbusiness.com</code>, e.g. <code>abc123._domainkey</code>, otherwise you end up with <code>abc123._domainkey.yourbusiness.com.yourbusiness.com</code> and the check stays at “Missing”. If you're unsure, add it one way and press Check again.</p></div>
 
-  <div class="box tip"><span class="box-title">Already have a DMARC or SPF record?</span><p>If <code>_dmarc</code> already exists (perhaps your email provider set one up), keep it and don't add a second: a domain may only have one. MailStudio shows it as found. MailStudio also warns if your domain has two SPF records, which breaks SPF for all your email; merge them into one.</p></div>
+  <div class="box tip"><span class="box-title">Already have a DMARC or SPF record?</span><p>If <code>_dmarc</code> already exists (perhaps your email provider set one up), keep it and don't add a second: a domain may only have one. Campaign shows it as found. Campaign also warns if your domain has two SPF records, which breaks SPF for all your email; merge them into one.</p></div>
 </section>
 
 <section class="chapter" data-toc="Bounces and spam reports">
   <header>
     <div class="kicker">Chapter 9</div>
     <h1>Bounces and spam reports</h1>
-    <p class="lead">When an address doesn't exist, or someone marks your email as spam, your sending service tells MailStudio, and that address is never emailed again. Step 5 sets this up.</p>
+    <p class="lead">When an address doesn't exist, or someone marks your email as spam, your sending service tells Campaign, and that address is never emailed again. Step 5 sets this up.</p>
   </header>
 
   <h2>Postmark, Mailgun and SMTP2GO: a webhook</h2>
-  <p>These services report bounces by calling a private address on your MailStudio, called a <em>webhook</em>. Step 5 shows the address with a <span class="ui">Copy</span> button, and the steps for your service:</p>
+  <p>These services report bounces by calling a private address on your Campaign, called a <em>webhook</em>. Step 5 shows the address with a <span class="ui">Copy</span> button, and the steps for your service:</p>
   <table>
     <tr><th style="width:18%">Service</th><th>Where to add it, and which events to tick</th></tr>
     <tr><td>Postmark</td><td>Your server → your Broadcasts stream → <span class="ui">Webhooks → Add webhook</span>. Tick <span class="ui">Bounce</span>, <span class="ui">Spam complaint</span> and <span class="ui">Subscription change</span>, save, then use <span class="ui">Send test</span>.</td></tr>
-    <tr><td>Mailgun</td><td><span class="ui">Sending → Webhooks</span>, for your sending domain. Add the address for permanent failure, temporary failure, spam complaints and unsubscribes. With the signing key saved in MailStudio (Chapter 7), use <span class="ui">Test webhook</span>.</td></tr>
+    <tr><td>Mailgun</td><td><span class="ui">Sending → Webhooks</span>, for your sending domain. Add the address for permanent failure, temporary failure, spam complaints and unsubscribes. With the signing key saved in Campaign (Chapter 7), use <span class="ui">Test webhook</span>.</td></tr>
     <tr><td>SMTP2GO</td><td><span class="ui">Settings → Webhooks → Add webhook</span>. Choose the bounce, spam and unsubscribe events, and save. It shows as working when the first event arrives, for example after a test campaign.</td></tr>
   </table>
-  <p>Step 5 turns to <span class="ui">Working</span> as soon as MailStudio receives a report. Choose <span class="ui">Check again</span> to look.</p>
-  <div class="box warn"><span class="box-title">Keep the webhook address private</span><p>Anyone who has it can report addresses as bounced. It only works on MailStudio's secure https:// address, which the installer sets up.</p></div>
+  <p>Step 5 turns to <span class="ui">Working</span> as soon as Campaign receives a report. Choose <span class="ui">Check again</span> to look.</p>
+  <div class="box warn"><span class="box-title">Keep the webhook address private</span><p>Anyone who has it can report addresses as bounced. It only works on Campaign's secure https:// address, which the installer sets up.</p></div>
 
   <h2>AuthSMTP and other SMTP servers: a bounce mailbox</h2>
-  <p>The bounce address and its mailbox login were entered in Chapter 7. MailStudio checks that mailbox every five minutes, handles bounce and spam reports, marks them as read, and leaves any other email alone. Step 5 shows when it last checked and how many reports it handled, or why it couldn't get in.</p>
+  <p>The bounce address and its mailbox login were entered in Chapter 7. Campaign checks that mailbox every five minutes, handles bounce and spam reports, marks them as read, and leaves any other email alone. Step 5 shows when it last checked and how many reports it handled, or why it couldn't get in.</p>
 
   <h2>Amazon SES: one button</h2>
   <ol class="steps">
     <li><strong>Open step 5</strong> and choose <span class="ui">Set it up for me</span>.</li>
-    <li><strong>Wait a few seconds.</strong> MailStudio creates a notification topic and a configuration set, both named <code>mailstudio</code>, in your AWS account, and connects them to your server. Amazon then sends a confirmation message, which MailStudio accepts by itself.</li>
+    <li><strong>Wait a few seconds.</strong> Campaign creates a notification topic and a configuration set, both named <code>mailstudio</code>, in your AWS account, and connects them to your server. Amazon then sends a confirmation message, which Campaign accepts by itself.</li>
     <li><strong>Check it says</strong> <span class="ui">Set up and working</span>. If it says it's waiting for Amazon, choose <span class="ui">Check again</span> in a minute.</li>
   </ol>
-  <figure class="half"><img src="img/notifications-card.png"><figcaption>Bounces and spam reports with Amazon SES. The button needs SES connected and MailStudio on its https:// address.</figcaption></figure>
-  <div class="box warn"><span class="box-title">If it says “Access denied”</span><p>The <code>mailstudio</code> user is missing a permission. Open the <code>MailStudio</code> policy in IAM, choose <span class="ui">Edit → JSON</span>, replace it with the current one from step 3, save, and try again.</p></div>
+  <figure class="half"><img src="img/notifications-card.png"><figcaption>Bounces and spam reports with Amazon SES. The button needs SES connected and Campaign on its https:// address.</figcaption></figure>
+  <div class="box warn"><span class="box-title">If it says “Access denied”</span><p>The <code>campaign</code> user is missing a permission. Open the <code>Campaign</code> policy in IAM, choose <span class="ui">Edit → JSON</span>, replace it with the current one from step 3, save, and try again.</p></div>
 
   <h2>Why this matters</h2>
   <p>Every sending service watches your <strong>bounce rate</strong> (emails to addresses that don't exist) and <strong>complaint rate</strong> (people pressing “Report spam”). If they climb too high, around 5% bounces or 0.1% complaints, the service can review or pause your account. Stopping at once when an address bounces or complains keeps you well clear. Every campaign report shows both rates, in red if they're getting risky.</p>
@@ -560,7 +560,7 @@ MailStudio is installed.
     <li><strong>Use case description:</strong> describe honestly how you collect addresses and send. For example:
       <div class="box need"><p><em>“We are a bakery in Fremantle. We email a monthly newsletter to customers who signed up on our website or in our shop. Website signups confirm their address by email before they're added. Every email has a one-click unsubscribe link and our postal address. Bounces and complaints are handled automatically through SNS notifications, and those addresses are never emailed again. We expect to send about 2,000 emails a month.”</em></p></div>
     </li>
-    <li><strong>Submit</strong> and wait. Amazon replies by email, usually within 24 hours. Step 6 in MailStudio ticks itself off once it's approved.</li>
+    <li><strong>Submit</strong> and wait. Amazon replies by email, usually within 24 hours. Step 6 in Campaign ticks itself off once it's approved.</li>
   </ol>
 
   <div class="box tip"><span class="box-title">Testing while you wait</span><p>You can still send test emails while in the sandbox, to addresses Amazon has verified. Once your domain is verified (Chapter 8), any address at that domain counts, so send tests to yourself at <code>you@yourbusiness.com</code>. To test with another address, such as your Gmail, add it in SES under <span class="ui">Identities → Create identity → Email address</span> and click the link Amazon sends.</p></div>
@@ -584,7 +584,7 @@ MailStudio is installed.
     <p class="lead">A contact is a person. A list is a group of people who agreed to get a particular kind of email from you. Most businesses need just one list, such as “Newsletter”.</p>
   </header>
 
-  <div class="box stop"><span class="box-title">Only email people who asked</span><p>Never import a bought list, people from a business card pile, or customers who weren't told they'd get marketing email. It's against the law in most countries, sending services suspend accounts for it, and it ruins how well your emails get delivered to everyone else. MailStudio asks how each person agreed, and keeps the answer.</p></div>
+  <div class="box stop"><span class="box-title">Only email people who asked</span><p>Never import a bought list, people from a business card pile, or customers who weren't told they'd get marketing email. It's against the law in most countries, sending services suspend accounts for it, and it ruins how well your emails get delivered to everyone else. Campaign asks how each person agreed, and keeps the answer.</p></div>
 
   <h2>Create a list</h2>
   <p>Choose <span class="ui">Lists → New list</span>, give it a name (subscribers may see it, e.g. in confirmation emails) and, if you like, a description for yourself.</p>
@@ -618,7 +618,7 @@ MailStudio is installed.
   <header>
     <div class="kicker">Chapter 12</div>
     <h1>Signup forms</h1>
-    <p class="lead">Let people join your list themselves, from a page MailStudio hosts or a form on your own website.</p>
+    <p class="lead">Let people join your list themselves, from a page Campaign hosts or a form on your own website.</p>
   </header>
 
   <ol class="steps">
@@ -659,7 +659,7 @@ MailStudio is installed.
     <li><strong>Click a template</strong>, then choose <span class="ui">Use …</span> (or double-click it). It opens in the editor with a subject line, preview text and placeholder words that explain what to write where.</li>
   </ol>
   <figure><img src="img/template-picker.png"><figcaption>The template picker. Blank starts with a headline, some text, a button and your footer, in your brand.</figcaption></figure>
-  <p>Anything in a template can be changed: words, sections, colours and fonts. MailStudio comes with sixteen templates, and more are published at <code>mailstudio.email</code>. Where the gallery is available, the <span class="ui">mailstudio.email gallery</span> tab shows them. If someone sends you a template file, choose <span class="ui">Open a template file…</span>.</p>
+  <p>Anything in a template can be changed: words, sections, colours and fonts. Campaign comes with sixteen templates, and more are published at <code>mailstudio.email</code>. Where the gallery is available, the <span class="ui">mailstudio.email gallery</span> tab shows them. If someone sends you a template file, choose <span class="ui">Open a template file…</span>.</p>
 
   <h2>The editor</h2>
   <ol class="steps">
@@ -669,7 +669,7 @@ MailStudio is installed.
     <li><strong>Check it</strong> with <span class="ui">Mobile</span> at the top right: most people read email on a phone. To see the dark mode colours, choose <span class="ui">Brand &amp; style</span> and then <span class="ui">Dark mode</span> under Colours.</li>
   </ol>
   <figure><img src="img/ed-4-reloaded.png"><figcaption>The editor: sections on the left, the email in the middle, settings on the right. Changes save by themselves.</figcaption></figure>
-  <div class="box tip"><span class="box-title">Tip</span><p>Drag the thin bars either side of the email to make the side panels wider or narrower. Each panel's width shows while you drag; double-click a bar to put it back. MailStudio remembers your widths. The ☾ / ☀ button next to your name switches MailStudio itself between light and dark; it doesn't change the email.</p></div>
+  <div class="box tip"><span class="box-title">Tip</span><p>Drag the thin bars either side of the email to make the side panels wider or narrower. Each panel's width shows while you drag; double-click a bar to put it back. Campaign remembers your widths. The ☾ / ☀ button next to your name switches Campaign itself between light and dark; it doesn't change the email.</p></div>
 
   <h2>The sections</h2>
   <table>
@@ -710,7 +710,7 @@ MailStudio is installed.
   <h2>Pictures</h2>
   <p>In an image setting, choose <span class="ui">Upload…</span> and pick a photo, or paste the address of an image already online. Uploads are resized and compressed for email automatically. Always fill in the <strong>description</strong>: it's shown when pictures are switched off, and read aloud to blind readers. Say what the picture shows (“Fresh loaves on the counter”), not “photo” or a file name.</p>
   <p>Image, Hero image, Image + Text and Video sections have a <span class="ui">to the edges</span> tick-box that pushes the picture right to the edges of the email, with no space around it. Pictures keep their shape and are never stretched. In the Header, <span class="ui">Stretch to edges</span> does the same for a header image.</p>
-  <div class="box tip"><span class="box-title">MailStudio checks your pictures</span><p>Before you send, MailStudio looks at every picture and suggests fixes: a missing or vague description, a picture too small to look sharp on modern screens, files slow to load on mobile data, plain <code>http</code> addresses, or an email that's mostly pictures (spam filters distrust those). Pictures readers couldn't load at all, such as one deleted since, stop the email from being sent until they're fixed. You'll see all of this on the send page (Chapter 14).</p></div>
+  <div class="box tip"><span class="box-title">Campaign checks your pictures</span><p>Before you send, Campaign looks at every picture and suggests fixes: a missing or vague description, a picture too small to look sharp on modern screens, files slow to load on mobile data, plain <code>http</code> addresses, or an email that's mostly pictures (spam filters distrust those). Pictures readers couldn't load at all, such as one deleted since, stop the email from being sent until they're fixed. You'll see all of this on the send page (Chapter 14).</p></div>
 
   <h2>Your brand</h2>
   <p>Choose <span class="ui">Brand &amp; style</span> (top left) to set how the email looks:</p>
@@ -730,7 +730,7 @@ MailStudio is installed.
   <p>Every email automatically gets your postal address and a working unsubscribe link at the bottom, even if you delete the footer section.</p>
 
   <h2>Save your own templates</h2>
-  <p>Designed an email you'll reuse? Choose <span class="ui">Save as template</span> at the top of the editor. It downloads a template file with the design and words. Your logo and business details are left out, so it's safe to share. Open it again from <span class="ui">Open a template file…</span> in the template picker, on this MailStudio or any other.</p>
+  <p>Designed an email you'll reuse? Choose <span class="ui">Save as template</span> at the top of the editor. It downloads a template file with the design and words. Your logo and business details are left out, so it's safe to share. Open it again from <span class="ui">Open a template file…</span> in the template picker, on this Campaign or any other.</p>
 </section>
 
 <section class="chapter" data-toc="Send it, and see how it went">
@@ -762,7 +762,7 @@ MailStudio is installed.
     <tr><td>Spam reports</td><td>People pressed “Report spam”. They won't be emailed again. Keep this under 0.1% (one in a thousand).</td></tr>
     <tr><td>Unsubscribed</td><td>People who used the unsubscribe link in this campaign.</td></tr>
   </table>
-  <p>MailStudio doesn't track who opens your emails or clicks links. That keeps your subscribers' privacy, and avoids the tracking that makes opens unreliable anyway.</p>
+  <p>Campaign doesn't track who opens your emails or clicks links. That keeps your subscribers' privacy, and avoids the tracking that makes opens unreliable anyway.</p>
 
   <h2>Share it</h2>
   <p>The report shows a <span class="ui">Share it</span> link: a web copy of the email that anyone can open, with readers' personal details left out. Post it on social media or your website so people who aren't subscribed yet can see what they're missing. Readers themselves get the <span class="ui">View in browser</span> link at the top of the email (Chapter 13), which opens their own copy.</p>
@@ -783,43 +783,43 @@ MailStudio is installed.
   <header>
     <div class="kicker">Chapter 15</div>
     <h1>Updates, backups and moving</h1>
-    <p class="lead">The installer added a <code>mailstudio</code> command to your server. Connect to the server (Chapter 2) to use it.</p>
+    <p class="lead">The installer added a <code>campaign</code> command to your server. Connect to the server (Chapter 2) to use it.</p>
   </header>
 
   <h2>Updating</h2>
-  <pre>mailstudio update</pre>
+  <pre>campaign update</pre>
   <p>It backs everything up, downloads the latest version and restarts. Any changes to the database happen automatically on start, with a copy kept first. Update every month or two, or when a release note mentions a fix you need. Choose a time when no campaign is going out: an email that's halfway to your sending service at the moment of the restart is marked as not sent rather than risk sending it twice.</p>
-  <p>Now and then a release also improves the setup files (the Caddy settings, or the <code>mailstudio</code> command itself). To get those too, run the installer again (Chapter 4). It keeps your data, settings and address, and only asks about anything missing.</p>
+  <p>Now and then a release also improves the setup files (the Caddy settings, or the <code>campaign</code> command itself). To get those too, run the installer again (Chapter 4). It keeps your data, settings and address, and only asks about anything missing.</p>
   <p>It's also worth updating the server itself now and then:</p>
   <pre>apt update &amp;&amp; apt upgrade -y</pre>
 
   <h2>Backups</h2>
-  <p>MailStudio backs up its database and uploaded images <strong>every day</strong> to <code>/opt/mailstudio/backups</code>, keeping two weeks. To make one now, for example before a big change:</p>
-  <pre>mailstudio backup</pre>
+  <p>Campaign backs up its database and uploaded images <strong>every day</strong> to <code>/opt/campaign/backups</code>, keeping two weeks. To make one now, for example before a big change:</p>
+  <pre>campaign backup</pre>
   <div class="box stop"><span class="box-title">Keep a copy somewhere else</span><p>A backup on the same server doesn't help if the server is lost. Turn on your hosting provider's automatic backups or snapshots (Chapter 2), and every month or so copy the latest file off the server, e.g. from your own computer:</p>
-<pre>scp root@203.0.113.25:/opt/mailstudio/backups/*.tar.gz .</pre></div>
+<pre>scp root@203.0.113.25:/opt/campaign/backups/*.tar.gz .</pre></div>
 
   <h2>Restoring a backup</h2>
-  <pre>mailstudio restore /opt/mailstudio/backups/mailstudio-2026-11-13-030000.tar.gz</pre>
+  <pre>campaign restore /opt/campaign/backups/campaign-2026-11-13-030000.tar.gz</pre>
   <p>It asks you to type <code>restore</code> to confirm, backs up the current data first (so a restore can be undone), then puts the backup back and restarts.</p>
 
   <h2>Moving to a new server</h2>
   <ol class="steps">
-    <li><strong>On the old server,</strong> run <code>mailstudio backup</code> and copy the new file to your computer.</li>
+    <li><strong>On the old server,</strong> run <code>campaign backup</code> and copy the new file to your computer.</li>
     <li><strong>Rent the new server</strong> and change your A record to its IP address (Chapter 3).</li>
     <li><strong>Run the installer</strong> on the new server (Chapter 4), but don't create an account.</li>
-    <li><strong>Copy the backup</strong> to the new server (e.g. <code>scp mailstudio-….tar.gz root@NEW-IP:/root/</code>) and run <code>mailstudio restore /root/mailstudio-….tar.gz</code>.</li>
+    <li><strong>Copy the backup</strong> to the new server (e.g. <code>scp campaign-….tar.gz root@NEW-IP:/root/</code>) and run <code>campaign restore /root/campaign-….tar.gz</code>.</li>
     <li><strong>Log in</strong> as before. Once everything works, delete the old server.</li>
   </ol>
 
   <h2>Other commands</h2>
   <table>
     <tr><th style="width:42%">Command</th><th>What it does</th></tr>
-    <tr><td><code>mailstudio status</code></td><td>Is it running, and is the address answering?</td></tr>
-    <tr><td><code>mailstudio logs</code></td><td>Watch what it's doing (<kbd>Ctrl</kbd>+<kbd>C</kbd> to stop). <code>mailstudio logs caddy</code> for certificate problems.</td></tr>
-    <tr><td><code>mailstudio restart</code></td><td>Restart it.</td></tr>
-    <tr><td><code>mailstudio reset-password you@…</code></td><td>Prints a new password for someone who's locked out.</td></tr>
-    <tr><td><code>mailstudio create-api-key NAME</code></td><td>A key for connecting other software through the API.</td></tr>
+    <tr><td><code>campaign status</code></td><td>Is it running, and is the address answering?</td></tr>
+    <tr><td><code>campaign logs</code></td><td>Watch what it's doing (<kbd>Ctrl</kbd>+<kbd>C</kbd> to stop). <code>campaign logs caddy</code> for certificate problems.</td></tr>
+    <tr><td><code>campaign restart</code></td><td>Restart it.</td></tr>
+    <tr><td><code>campaign reset-password you@…</code></td><td>Prints a new password for someone who's locked out.</td></tr>
+    <tr><td><code>campaign create-api-key NAME</code></td><td>A key for connecting other software through the API.</td></tr>
   </table>
 </section>
 
@@ -832,20 +832,20 @@ MailStudio is installed.
   <table>
     <tr><th style="width:36%">What you see</th><th>Likely cause, and the fix</th></tr>
     <tr><td>The installer says the server has no public IPv4 address, or can't reach the internet</td><td>See Chapter 2: the server needs Public IPv4 on, and outgoing connections allowed. Check with <code>curl -sSI https://github.com</code>.</td></tr>
-    <tr><td>The address doesn't open, or the browser warns it isn't secure</td><td>The certificate couldn't be issued. Check the A record points to the server (Chapter 3), the provider's firewall allows ports 80 and 443, and Cloudflare is set to “DNS only”. Then <code>mailstudio logs caddy</code>; it retries by itself.</td></tr>
-    <tr><td>Forgot your password</td><td>On the server, run <code>mailstudio reset-password you@yourbusiness.com</code>. It prints a new password; change it under your name at the top right once you're in.</td></tr>
+    <tr><td>The address doesn't open, or the browser warns it isn't secure</td><td>The certificate couldn't be issued. Check the A record points to the server (Chapter 3), the provider's firewall allows ports 80 and 443, and Cloudflare is set to “DNS only”. Then <code>campaign logs caddy</code>; it retries by itself.</td></tr>
+    <tr><td>Forgot your password</td><td>On the server, run <code>campaign reset-password you@yourbusiness.com</code>. It prints a new password; change it under your name at the top right once you're in.</td></tr>
     <tr><td><span class="ui">Save and check</span> says it couldn't connect to the sending service</td><td>Re-paste the key or password: one pasted with a space at the end is a common culprit. With Mailgun, check the sending domain and the US/EU region; with Amazon SES, check the region matches the one you used in AWS; with SMTP, check the server, port and security (587 or 2525 with STARTTLS, 465 with TLS).</td></tr>
     <tr><td>Test email never arrives</td><td>Check spam, then the activity or log page in your sending service's dashboard (Chapter 14). Your from address's domain must be verified there (Chapter 8). With Amazon SES in the sandbox, tests only reach verified addresses (Chapter 10).</td></tr>
     <tr><td>Bounces and spam reports never shows as working</td><td>For a webhook, check it's added for your Broadcasts stream (Postmark) or sending domain (Mailgun), with the right events ticked, and send the service's test. For a bounce mailbox, check its IMAP login; step 5 shows the error.</td></tr>
     <tr><td>Domain records stay “Missing”</td><td>The DNS provider may have added your domain twice (Chapter 8's “most common mistake”). Or wait: some providers take an hour.</td></tr>
-    <tr><td>“Set it up for me”, or a webhook, says it needs https://</td><td>MailStudio isn't on its secure address. Re-run the installer (Chapter 4).</td></tr>
-    <tr><td>The send page says a picture can't be seen by recipients</td><td>It was deleted, uploaded to another MailStudio, or points at an address only your own network can reach. Upload it again in the editor (Chapter 13).</td></tr>
+    <tr><td>“Set it up for me”, or a webhook, says it needs https://</td><td>Campaign isn't on its secure address. Re-run the installer (Chapter 4).</td></tr>
+    <tr><td>The send page says a picture can't be seen by recipients</td><td>It was deleted, uploaded to another Campaign, or points at an address only your own network can reach. Upload it again in the editor (Chapter 13).</td></tr>
     <tr><td>A campaign paused by itself</td><td>The report says why, usually a problem at the sending service (a key that stopped working, sending paused, the account under review, or the domain not verified). Fix it in Settings or the service's dashboard, then choose <span class="ui">Resume</span>. Nobody gets the email twice.</td></tr>
     <tr><td>“Nobody on those lists can be emailed right now”</td><td>Everyone on the chosen lists has unsubscribed, bounced or is blocked, or the tag filter matches nobody.</td></tr>
     <tr><td>Signup form says “Too many signups from here”</td><td>More than 20 signups from one internet address in an hour, usually a bot. Real people can try again in an hour.</td></tr>
     <tr><td>High bounce rate on the first send</td><td>The list has old or mistyped addresses. They're now blocked automatically; the next send will be cleaner. Don't import that list again without cleaning it.</td></tr>
   </table>
-  <p>If none of these help, run <code>mailstudio logs</code>, reproduce the problem, and include the last 50 lines when you ask for help.</p>
+  <p>If none of these help, run <code>campaign logs</code>, reproduce the problem, and include the last 50 lines when you ask for help.</p>
 </section>
 
 <!-- ====================================================================== -->
@@ -860,8 +860,8 @@ MailStudio is installed.
     <tr><th style="width:36%">Option</th><th>Meaning</th></tr>
     <tr><td><code>--domain mail.example.com</code></td><td>The address, so it isn't asked.</td></tr>
     <tr><td><code>--email you@example.com</code></td><td>For certificate notices.</td></tr>
-    <tr><td><code>--dir /opt/mailstudio</code></td><td>Where to install (the default is shown).</td></tr>
-    <tr><td><code>--image NAME</code></td><td>Which MailStudio image to run (Appendix B).</td></tr>
+    <tr><td><code>--dir /opt/campaign</code></td><td>Where to install (the default is shown).</td></tr>
+    <tr><td><code>--image NAME</code></td><td>Which Campaign image to run (Appendix B).</td></tr>
     <tr><td><code>--yes</code></td><td>Ask nothing; needs <code>--domain</code>.</td></tr>
     <tr><td><code>--skip-dns-check</code></td><td>Don't check the address points here.</td></tr>
     <tr><td><code>--dry-run</code></td><td>Write the setup files only; install and start nothing.</td></tr>
@@ -869,20 +869,20 @@ MailStudio is installed.
   <h2>On the server</h2>
   <table>
     <tr><th style="width:42%">Command</th><th>What it does</th></tr>
-    <tr><td><code>mailstudio status</code></td><td>Running? Answering?</td></tr>
-    <tr><td><code>mailstudio logs [app|caddy]</code></td><td>Follow the logs</td></tr>
-    <tr><td><code>mailstudio update</code></td><td>Back up, update, restart</td></tr>
-    <tr><td><code>mailstudio backup [--keep N]</code></td><td>Back up now (keep the newest N)</td></tr>
-    <tr><td><code>mailstudio restore FILE</code></td><td>Put a backup back</td></tr>
-    <tr><td><code>mailstudio restart | stop | start</code></td><td></td></tr>
-    <tr><td><code>mailstudio reset-password EMAIL</code></td><td>New password for a locked-out user</td></tr>
-    <tr><td><code>mailstudio create-api-key NAME</code></td><td>Create an API key</td></tr>
-    <tr><td><code>mailstudio version</code></td><td>Which version is running</td></tr>
+    <tr><td><code>campaign status</code></td><td>Running? Answering?</td></tr>
+    <tr><td><code>campaign logs [app|caddy]</code></td><td>Follow the logs</td></tr>
+    <tr><td><code>campaign update</code></td><td>Back up, update, restart</td></tr>
+    <tr><td><code>campaign backup [--keep N]</code></td><td>Back up now (keep the newest N)</td></tr>
+    <tr><td><code>campaign restore FILE</code></td><td>Put a backup back</td></tr>
+    <tr><td><code>campaign restart | stop | start</code></td><td></td></tr>
+    <tr><td><code>campaign reset-password EMAIL</code></td><td>New password for a locked-out user</td></tr>
+    <tr><td><code>campaign create-api-key NAME</code></td><td>Create an API key</td></tr>
+    <tr><td><code>campaign version</code></td><td>Which version is running</td></tr>
   </table>
   <h2>What's where</h2>
-  <pre>/opt/mailstudio/
-  .env          your address and the image version (edit, then: mailstudio restart)
-  compose.yml   MailStudio and Caddy (rewritten by the installer)
+  <pre>/opt/campaign/
+  .env          your address and the image version (edit, then: campaign restart)
+  compose.yml   Campaign and Caddy (rewritten by the installer)
   Caddyfile     HTTPS settings (rewritten by the installer)
   data/         the database and uploaded images
   backups/      daily backups</pre>
@@ -892,43 +892,43 @@ MailStudio is installed.
   <header>
     <div class="kicker">Appendix B</div>
     <h1>Installing from your own copy of the code</h1>
-    <p class="lead">For running your own changes, or a version that hasn't been released yet. The server builds MailStudio itself from the code, then the normal installer takes over.</p>
+    <p class="lead">For running your own changes, or a version that hasn't been released yet. The server builds Campaign itself from the code, then the normal installer takes over.</p>
   </header>
-  <div class="box need"><span class="box-title">You'll need</span><p>Chapters 1–3 done (a server, and your address pointing at it), and the address of your MailStudio Git repository with a way to log in to it if it's private.</p></div>
+  <div class="box need"><span class="box-title">You'll need</span><p>Chapters 1–3 done (a server, and your address pointing at it), and the address of your Campaign Git repository with a way to log in to it if it's private.</p></div>
   <ol class="steps">
     <li><strong>Install Git and Docker:</strong>
 <pre>apt update &amp;&amp; apt install -y git
 curl -fsSL https://get.docker.com | sh</pre></li>
     <li><strong>Get the code</strong> (use your repository's address):
-<pre>git clone https://github.com/studioappsorg/mail_studio.git /opt/mailstudio-src
-cd /opt/mailstudio-src</pre></li>
+<pre>git clone https://github.com/studioappsorg/mail_studio.git /opt/campaign-src
+cd /opt/campaign-src</pre></li>
     <li><strong>Build the image</strong> (a few minutes the first time):
-<pre>docker build -t mailstudio:local -f server/Dockerfile .</pre></li>
+<pre>docker build -t campaign:local -f server/Dockerfile .</pre></li>
     <li><strong>Run the installer from the code, using that image:</strong>
-<pre>bash install/install.sh --image mailstudio:local</pre>
+<pre>bash install/install.sh --image campaign:local</pre>
       Then carry on from “What you'll see” in Chapter 4.</li>
   </ol>
   <h2>Updating an install built this way</h2>
-<pre>cd /opt/mailstudio-src
+<pre>cd /opt/campaign-src
 git pull
-docker build -t mailstudio:local -f server/Dockerfile .
-mailstudio update</pre>
-  <p><code>mailstudio update</code> backs up and restarts with the newly built image; there's nothing to download for an image built on the server.</p>
+docker build -t campaign:local -f server/Dockerfile .
+campaign update</pre>
+  <p><code>campaign update</code> backs up and restarts with the newly built image; there's nothing to download for an image built on the server.</p>
   <h2>Switching to the official image later</h2>
-  <p>Edit <code>/opt/mailstudio/.env</code>, change the <code>MAILSTUDIO_IMAGE=</code> line to the published image (e.g. <code>ghcr.io/studioappsorg/mailstudio:latest</code>), and run <code>mailstudio update</code>. Your data stays as it is.</p>
+  <p>Edit <code>/opt/campaign/.env</code>, change the <code>CAMPAIGN_IMAGE=</code> line to the published image (e.g. <code>ghcr.io/studioappsorg/campaign:latest</code>), and run <code>campaign update</code>. Your data stays as it is.</p>
 </section>
 
 <section class="chapter" data-toc="C · The Amazon SES permissions" data-appendix>
   <header>
     <div class="kicker">Appendix C</div>
     <h1>The Amazon SES permissions</h1>
-    <p class="lead">Only for Amazon SES: the policy for the mailstudio user (Chapter 7). Copy it from step 3 in the app if you can, as it's always current.</p>
+    <p class="lead">Only for Amazon SES: the policy for the campaign user (Chapter 7). Copy it from step 3 in the app if you can, as it's always current.</p>
   </header>
 <pre>{
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "MailStudio",
+      "Sid": "Campaign",
       "Effect": "Allow",
       "Action": [
         "ses:SendEmail",
@@ -972,7 +972,7 @@ grace@example.com,Grace,Hopper,Perth</pre>
     <li><strong>Any other column</strong> is kept with each contact and shown on their page.</li>
     <li>Headings can be in any case. Commas, semicolons or tabs between columns all work.</li>
     <li>Up to 10 MB per file (roughly 100,000 people). Split bigger lists into several files.</li>
-    <li>People already in MailStudio are updated, never duplicated. People who unsubscribed from the list, or whose addresses bounced or were blocked, are left off it.</li>
+    <li>People already in Campaign are updated, never duplicated. People who unsubscribed from the list, or whose addresses bounced or were blocked, are left off it.</li>
   </ul>
 </section>
 
@@ -984,33 +984,33 @@ grace@example.com,Grace,Hopper,Perth</pre>
   <table>
     <tr><th style="width:28%">Word</th><th>Meaning</th></tr>
     <tr><td>A record</td><td>A DNS record that says which IP address a name (like mail.yourbusiness.com) lives at.</td></tr>
-    <tr><td>Amazon SES</td><td>Amazon Simple Email Service, one of the sending services MailStudio works with.</td></tr>
+    <tr><td>Amazon SES</td><td>Amazon Simple Email Service, one of the sending services Campaign works with.</td></tr>
     <tr><td>AWS</td><td>Amazon Web Services, Amazon's cloud services. SES is one of them.</td></tr>
-    <tr><td>Bounce address</td><td>A mailbox that receives bounce reports for an SMTP service. MailStudio reads it every five minutes.</td></tr>
+    <tr><td>Bounce address</td><td>A mailbox that receives bounce reports for an SMTP service. Campaign reads it every five minutes.</td></tr>
     <tr><td>Bounce</td><td>An email that couldn't be delivered, usually because the address doesn't exist.</td></tr>
-    <tr><td>Caddy</td><td>The part of a MailStudio install that handles the secure https:// connection and its certificate.</td></tr>
+    <tr><td>Caddy</td><td>The part of a Campaign install that handles the secure https:// connection and its certificate.</td></tr>
     <tr><td>CNAME record</td><td>A DNS record that says one name is an alias of another.</td></tr>
     <tr><td>Complaint</td><td>A reader pressed “Report spam” on your email.</td></tr>
-    <tr><td>Consent</td><td>A person's agreement to receive your emails. MailStudio records how and when it was given.</td></tr>
+    <tr><td>Consent</td><td>A person's agreement to receive your emails. Campaign records how and when it was given.</td></tr>
     <tr><td>CSV</td><td>A plain spreadsheet file that any spreadsheet program can save and open.</td></tr>
     <tr><td>DKIM</td><td>A signature on each email proving it came from your domain.</td></tr>
     <tr><td>DMARC</td><td>A DNS record that tells inboxes what to do with email claiming to be from your domain that isn't signed.</td></tr>
     <tr><td>DNS</td><td>The internet's address book: it turns names into server addresses and holds records about your domain.</td></tr>
-    <tr><td>Docker</td><td>Software that runs MailStudio in a self-contained package on your server.</td></tr>
+    <tr><td>Docker</td><td>Software that runs Campaign in a self-contained package on your server.</td></tr>
     <tr><td>Double opt-in</td><td>New subscribers confirm their address by clicking a link before they're added.</td></tr>
     <tr><td>Feature background</td><td>A section's own background colour, set in Brand &amp; style.</td></tr>
     <tr><td>IAM</td><td>Identity and Access Management: where you create AWS users and set what they may do.</td></tr>
-    <tr><td>IMAP</td><td>The way mail apps read a mailbox. MailStudio uses it to read the bounce address.</td></tr>
+    <tr><td>IMAP</td><td>The way mail apps read a mailbox. Campaign uses it to read the bounce address.</td></tr>
     <tr><td>Production access</td><td>Amazon's permission to send to anyone, not just verified addresses.</td></tr>
     <tr><td>Sandbox</td><td>A new SES account's starting state: it can only send to verified addresses.</td></tr>
     <tr><td>Section</td><td>One building block of an email: a header, some text, a button and so on.</td></tr>
     <tr><td>Sending service</td><td>The company that delivers your emails: Postmark, Mailgun, SMTP2GO, AuthSMTP, Amazon SES or another SMTP service.</td></tr>
     <tr><td>SMTP</td><td>The standard way of handing email to a mail server. AuthSMTP and many email providers offer it.</td></tr>
     <tr><td>SSH</td><td>A secure way to type commands on your server from your own computer.</td></tr>
-    <tr><td>Suppressed / never emailed</td><td>An address MailStudio will never send to: it bounced, complained, or you blocked it.</td></tr>
+    <tr><td>Suppressed / never emailed</td><td>An address Campaign will never send to: it bounced, complained, or you blocked it.</td></tr>
     <tr><td>Template</td><td>A ready-made email design with placeholder words, to start a campaign from.</td></tr>
-    <tr><td>VPS</td><td>Virtual private server: the small computer you rent to run MailStudio.</td></tr>
-    <tr><td>Webhook</td><td>A private web address on your MailStudio that a sending service calls to report bounces, spam reports and unsubscribes.</td></tr>
+    <tr><td>VPS</td><td>Virtual private server: the small computer you rent to run Campaign.</td></tr>
+    <tr><td>Webhook</td><td>A private web address on your Campaign that a sending service calls to report bounces, spam reports and unsubscribes.</td></tr>
   </table>
 </section>
 

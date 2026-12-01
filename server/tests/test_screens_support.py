@@ -9,11 +9,11 @@ from typing import Any, ClassVar
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import ses
-from mailstudio.config import Settings
-from mailstudio.db import connect, transaction
-from mailstudio.providers import Outcome, Result
-from mailstudio.repositories import lists
+from studioapps.campaign import ses
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect, transaction
+from studioapps.campaign.providers import Outcome, Result
+from studioapps.campaign.repositories import lists
 
 from .conftest import CONSENT, account_db
 

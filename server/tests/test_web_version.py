@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio.config import Settings
-from mailstudio.worker import Worker
+from studioapps.campaign.config import Settings
+from studioapps.campaign.worker import Worker
 from tests.conftest import default_account
 from tests.test_sending import (  # the sending harness
     Clock,

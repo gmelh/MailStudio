@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio.render import youtube_id
+from studioapps.campaign.render import youtube_id
 
 Headers = dict[str, str]
 PHOTO = "https://cdn.example.com/rye.jpg"

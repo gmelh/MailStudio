@@ -1,6 +1,6 @@
-// Builds the web app into dist/, which the MailStudio server serves.
+// Builds the web app into dist/, which the Campaign server serves.
 //   node scripts/build.mjs           production build (minified)
-//   node scripts/build.mjs --watch   rebuild on change; run `mailstudio serve` alongside
+//   node scripts/build.mjs --watch   rebuild on change; run `campaign serve` alongside
 import { build, context } from 'esbuild';
 import { watch as watchFile } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';

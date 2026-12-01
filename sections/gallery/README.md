@@ -5,7 +5,7 @@ fonts and shape, its sections, and placeholder words that show what goes where. 
 **New campaign** opens a picker with:
 
 - **Included**: the templates in this folder, which ship with every install.
-- **mailstudio.email gallery**: templates published on the website. The MailStudio server
+- **mailstudio.email gallery**: templates published on the website. The Campaign server
   fetches them (the browser never talks to the gallery), and only JSON is ever taken from it.
 - **Open a template file…**: any template file someone has downloaded or been sent.
 
@@ -25,25 +25,28 @@ One JSON file per template. The JSON Schema is
 
 ```json
 {
-  "format": "mailstudio-template",
+  "format": "campaign-template",
   "version": 1,
   "id": "harbour",
   "name": "Harbour",
   "description": "A calm, editorial monthly newsletter in deep teal…",
   "category": "newsletter",
   "tags": ["monthly", "editorial"],
-  "author": "MailStudio",
+  "author": "StudioApps",
   "subject": "The Harbour Letter — this month's news",
   "preheader": "Three stories, one big idea, and what's coming next.",
   "document": { "schema": 2, "brand": { … }, "sections": [ … ] }
 }
 ```
 
+- `format`: `campaign-template`. Files from before the rename to Campaign (0.10) say
+  `mailstudio-template`; they still load. The files here and in the online gallery keep the
+  old tag for now, so installs older than 0.10 can still use them.
 - `id`: lower-case letters, digits and hyphens. Unique within a gallery.
 - `category`: one of `newsletter`, `promotion`, `event`, `announcement`, `welcome`,
   `other`. The picker filters by it.
 - `document`: an ordinary campaign document, exactly what the editor saves. Easiest is to
-  design the email in MailStudio and use **Save as template**, then fill in the
+  design the email in Campaign and use **Save as template**, then fill in the
   description, category and tags.
 - Leave out the header's `brand`, and the footer's `company` and `address`: they're filled
   in from Settings. The logo always comes from Settings too.
@@ -75,8 +78,8 @@ These keep templates useful to anyone, and safe to publish:
 From the `server` folder:
 
 ```bash
-mailstudio check-templates ../sections/gallery             # validate and render every file
-mailstudio check-templates my-template.json --out previews # also write the rendered HTML
+campaign check-templates ../sections/gallery               # validate and render every file
+campaign check-templates my-template.json --out previews   # also write the rendered HTML
 ```
 
 It validates each file, makes sure it only uses sections this version knows, and renders
@@ -96,7 +99,7 @@ gallery/
 Build it from a folder of template files:
 
 ```bash
-mailstudio build-gallery path/to/templates --out site/gallery --site https://mailstudio.email
+campaign build-gallery path/to/templates --out site/gallery --site https://mailstudio.email
 ```
 
 It refuses to build if any template fails the check. The previews load the social icons
@@ -111,7 +114,7 @@ from the website's `/social/` folder, so copy `sections/social/*.png` there.
   "templates": [
     {
       "id": "harbour", "name": "Harbour", "description": "…", "category": "newsletter",
-      "tags": ["monthly"], "author": "MailStudio",
+      "tags": ["monthly"], "author": "StudioApps",
       "file": "templates/harbour.json", "preview": "previews/harbour-light.html"
     }
   ]
@@ -120,7 +123,7 @@ from the website's `/social/` folder, so copy `sections/social/*.png` there.
 
 `file` must be a path inside the gallery folder. The app fetches the index (cached for ten
 minutes), then each template's file when it's previewed or used, and checks it again
-before using it. Installs can point at another gallery with `MAILSTUDIO_GALLERY_URL`, or
+before using it. Installs can point at another gallery with `CAMPAIGN_GALLERY_URL`, or
 turn it off by setting it empty.
 
 ### Growing the collection
@@ -128,8 +131,8 @@ turn it off by setting it empty.
 A practical way to build the gallery up to dozens of templates:
 
 - **Keep the gallery's templates in their own repository** (for example
-  `mailstudio-templates`), one file per template, with CI running
-  `mailstudio check-templates` on every pull request and `build-gallery` on merge to
+  `campaign-templates`), one file per template, with CI running
+  `campaign check-templates` on every pull request and `build-gallery` on merge to
   publish the site. Contributors send a template file; review is a look at the previews.
 - **Fill the gaps by category.** Aim for three or four in each: newsletters (weekly,
   monthly, digest), sales and offers (sale, coupon, last chance), events (invitation,

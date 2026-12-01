@@ -17,12 +17,12 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 from fastapi.testclient import TestClient
 
-from mailstudio import domain, notifications, ses
-from mailstudio.config import Settings
-from mailstudio.db import connect
-from mailstudio.providers import Outcome, ProviderUnavailable, configured_provider
-from mailstudio.repositories.settings import SesSettings
-from mailstudio.worker import Worker
+from studioapps.campaign import domain, notifications, ses
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect
+from studioapps.campaign.providers import Outcome, ProviderUnavailable, configured_provider
+from studioapps.campaign.repositories.settings import SesSettings
+from studioapps.campaign.worker import Worker
 
 from .conftest import CONSENT, account_db, default_account
 
@@ -392,5 +392,5 @@ def test_credential_errors_say_what_to_do() -> None:
 
     assert "Create a new access key" in ses.explain(error("InvalidSignatureException"))
     assert "doesn't recognise this access key ID" in ses.explain(error("UnrecognizedClientException"))
-    assert "Attach the MailStudio policy" in ses.explain(error("AccessDeniedException"))
+    assert "Attach the Campaign policy" in ses.explain(error("AccessDeniedException"))
     assert ses.explain(error("Throttling")) == "Throttling: AWS's own words"

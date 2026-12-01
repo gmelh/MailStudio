@@ -1,4 +1,4 @@
-# MailStudio server
+# Campaign server
 
 The API and the sending worker. Python 3.12+, FastAPI, SQLite, and
 [mrml](https://github.com/jdrouet/mrml) for rendering email from the shared [`sections/`](../sections/README.md).
@@ -10,8 +10,8 @@ cd server
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 
-mailstudio serve            # http://127.0.0.1:8080: set up your login and first account
-mailstudio create-api-key --name "local dev" --scopes "read write send"
+campaign serve            # http://127.0.0.1:8080: set up your login and first account
+campaign create-api-key --name "local dev" --scopes "read write send"
 ```
 
 ### Accounts and where data lives
@@ -20,10 +20,10 @@ An install holds one or more **accounts**. Each is a separate mailing setup (its
 contacts, lists, campaigns, settings and sending service), kept in a folder of its own:
 
 ```
-data/                       (MAILSTUDIO_DATA_DIR)
-  mailstudio.db             the main database: logins, sessions, accounts and their people, API keys
+data/                       (CAMPAIGN_DATA_DIR)
+  campaign.db             the main database: logins, sessions, accounts and their people, API keys
   accounts/<account id>/
-    mailstudio.db           the account's own data
+    campaign.db           the account's own data
     assets/                 its uploaded images
   backups/
 ```
@@ -32,7 +32,7 @@ People belong to accounts as an **owner** (Settings, the sending service, the do
 people) or a **user** (campaigns, contacts and lists). A person can belong to several
 accounts and switches between them; the first login is the install's **administrator**,
 who sees every account and can start, suspend or delete them. An API key works on one
-account (`mailstudio create-api-key --account <id or name>` when there's more than one).
+account (`campaign create-api-key --account <id or name>` when there's more than one).
 
 **Signing up and invitations** use the install's own email (an SMTP server the administrator
 sets under All accounts, separate from every account's sending service). The administrator
@@ -54,21 +54,21 @@ the first becomes the administrator, and sessions and API keys carry on.
 
 Migrations run automatically on start, for the main database and each account; a database
 is copied to `data/backups/` first whenever a new migration is about to be applied.
-`mailstudio backup [PATH]` writes one archive of everything while the app runs, and
-`mailstudio restore PATH` puts one back (stop the app first). The installer's `mailstudio`
-command uses both; `mailstudio list-accounts` lists the accounts.
+`campaign backup [PATH]` writes one archive of everything while the app runs, and
+`campaign restore PATH` puts one back (stop the app first). The installer's `campaign`
+command uses both; `campaign list-accounts` lists the accounts.
 
 ### Environment
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `MAILSTUDIO_DATA_DIR` | `./data` | Database, backups and assets |
-| `MAILSTUDIO_TRUSTED_PROXIES` | `127.0.0.1` | Proxies whose `X-Forwarded-For` is trusted (the installer sets `*`: only Caddy can reach the app) |
-| `MAILSTUDIO_BASE_URL` | `http://localhost:8080` | The install's public address, used in unsubscribe links |
-| `MAILSTUDIO_WEB_DIR` | `../web/dist` | The built web app, served at `/` |
-| `MAILSTUDIO_WORKER` | `1` | Run the sending worker inside `mailstudio serve`; set `0` and run `mailstudio worker` separately if preferred |
-| `MAILSTUDIO_GALLERY_URL` | `https://mailstudio.email/gallery/index.json` | The online template gallery offered under New campaign; set it empty to turn the gallery off |
-| `MAILSTUDIO_ALLOW_SMTP_SENDING` | unset | Development only: with no sending service chosen, send campaigns over the test-email SMTP in Settings (e.g. Mailpit) |
+| `CAMPAIGN_DATA_DIR` | `./data` | Database, backups and assets |
+| `CAMPAIGN_TRUSTED_PROXIES` | `127.0.0.1` | Proxies whose `X-Forwarded-For` is trusted (the installer sets `*`: only Caddy can reach the app) |
+| `CAMPAIGN_BASE_URL` | `http://localhost:8080` | The install's public address, used in unsubscribe links |
+| `CAMPAIGN_WEB_DIR` | `../web/dist` | The built web app, served at `/` |
+| `CAMPAIGN_WORKER` | `1` | Run the sending worker inside `campaign serve`; set `0` and run `campaign worker` separately if preferred |
+| `CAMPAIGN_GALLERY_URL` | `https://mailstudio.email/gallery/index.json` | The online template gallery offered under New campaign; set it empty to turn the gallery off |
+| `CAMPAIGN_ALLOW_SMTP_SENDING` | unset | Development only: with no sending service chosen, send campaigns over the test-email SMTP in Settings (e.g. Mailpit) |
 
 ## Choosing a sending service
 
@@ -95,9 +95,9 @@ bounce handling as working once the first event arrives.
 
 **Postmark and unsubscribes.** Broadcast streams add Postmark's own unsubscribe link and
 one-click headers unless Postmark support has switched on "Manage unsubscribes on your own".
-Until then MailStudio leaves its List-Unsubscribe headers out (two sets break one-click
+Until then Campaign leaves its List-Unsubscribe headers out (two sets break one-click
 unsubscribe) and takes Postmark's unsubscribes from the SubscriptionChange webhook. Once it's
-on, tick `postmark.own_unsubscribes` and MailStudio's headers are sent.
+on, tick `postmark.own_unsubscribes` and Campaign's headers are sent.
 
 **SMTP bounces.** SMTP can't report bounces, so relays send with `relay.bounce_address` as the
 SMTP envelope sender (AuthSMTP needs it authorised, like the from address), and the worker
@@ -113,7 +113,7 @@ sender address) pause the campaign, as for SES, instead of failing each email.
 
 Until the Phase 2 setup wizard automates it, connecting SES takes five steps:
 
-1. **Access key.** In AWS IAM, create a user for MailStudio with an access key and a policy
+1. **Access key.** In AWS IAM, create a user for Campaign with an access key and a policy
    allowing `ses:SendEmail`, `ses:SendRawEmail`, `ses:GetAccount`, `ses:GetEmailIdentity`
    and `ses:CreateEmailIdentity`.
 2. **Settings.** `PATCH /api/v1/settings` with
@@ -125,7 +125,7 @@ Until the Phase 2 setup wizard automates it, connecting SES takes five steps:
 4. **Bounces and complaints.** Create an SNS topic, set it as the domain identity's bounce,
    complaint (and optionally delivery) notification topic in SES, and put its ARN in
    Settings as `ses.notification_topic_arn`. Then subscribe `https://<your address>/webhooks/ses`
-   to the topic (HTTPS); MailStudio confirms the subscription itself.
+   to the topic (HTTPS); Campaign confirms the subscription itself.
 5. **Production access.** New SES accounts start in the sandbox. `GET /api/v1/sending/account`
    warns until production access is granted, and also if the sending rate in Settings is
    above the account's limit.
@@ -208,7 +208,7 @@ Interactive docs: `/api/docs`. OpenAPI: `/api/v1/openapi.json`.
 | POST | `/sending/domain` | owner | With SES, register a sending domain and return the DNS records to add; otherwise check DMARC and SPF |
 | GET | `/sending/domain/{domain}` | read | Live check of DKIM (SES), DMARC and SPF records, and whether the domain is ready |
 | POST | `/sending/notifications` | owner | Create the SNS topic and SES configuration set in your AWS account and subscribe this install (needs https) |
-| GET | `/sending/iam-policy` | read | The AWS permissions MailStudio needs |
+| GET | `/sending/iam-policy` | read | The AWS permissions Campaign needs |
 | GET | `/setup` | read | The getting-started checklist: what's done so far |
 
 Public pages (no key): `GET /u/{token}` shows the unsubscribe confirmation;
@@ -305,7 +305,7 @@ automatic plain-text part. The result keeps the owner's merge tags
 (`{{first_name|there}}`, `{{unsubscribe_url}}`), which are filled per recipient in
 one pass with values HTML-escaped. Templates are logic-free, so neither content nor
 subscriber data can run code. The campaign document's JSON Schema is generated
-from the models: `mailstudio export-schema` writes `schema/campaign.schema.json` (and
+from the models: `campaign export-schema` writes `schema/campaign.schema.json` (and
 `schema/template.schema.json` for template files), and a test fails if a committed copy
 is out of date.
 
@@ -318,39 +318,39 @@ bundled with the app, and how the online gallery at mailstudio.email is built.
 Passwords are hashed with scrypt (standard library, 64 MiB cost) and must be at least 10
 characters. Sessions last 30 days from last use; the cookie is HttpOnly, SameSite=Lax, and
 Secure on https installs. Only a hash of each session token is stored. Locked out?
-`mailstudio reset-password --email you@example.com` prints a new password.
+`campaign reset-password --email you@example.com` prints a new password.
 
 ## Code layout
 
 | Path | What's there |
 | --- | --- |
-| `mailstudio/app.py` | Application factory |
-| `mailstudio/accounts.py` | Password hashing, sessions, login throttling |
-| `mailstudio/web.py` | Serves the built web app with route fallback |
-| `mailstudio/api/` | Endpoints, one module per resource |
-| `mailstudio/repositories/` | All SQL. Repositories never open transactions |
-| `mailstudio/deps.py` | DB connection, auth, write transactions with idempotency, pagination |
-| `mailstudio/schemas.py` | Request/response models and validation rules |
-| `mailstudio/importer.py` | CSV import |
-| `mailstudio/document.py` | Campaign document models and checks against the section library |
-| `mailstudio/render.py` | Rendering, plain text and merge tags |
-| `mailstudio/sections.py` | Loads `sections/` |
-| `mailstudio/public.py` | Unsubscribe pages |
-| `mailstudio/tokens.py` | Signed unsubscribe tokens |
-| `mailstudio/mailer.py` | Message building and SMTP (test sends) |
-| `mailstudio/worker.py` | The sending worker |
-| `mailstudio/providers.py` | Provider interface, choosing the provider, and SMTP sending (relays and development) |
-| `mailstudio/esp.py` | Postmark, Mailgun and SMTP2GO over HTTPS (standard library only), and their connection checks |
-| `mailstudio/ses.py` | Amazon SES: sending, account, domain identity |
-| `mailstudio/notifications.py` | SNS signature checks; SES, Postmark, Mailgun and SMTP2GO events into suppressions |
-| `mailstudio/bounces.py` | The SMTP bounce mailbox: IMAP polling and DSN/ARF parsing |
-| `mailstudio/domain.py` | DNS checks for the sending domain |
-| `mailstudio/social.py` | Social icons, coloured on demand from `sections/social` |
-| `mailstudio/images.py` | Image checks before sending, and pointing MailStudio's own images at the install's address |
-| `mailstudio/db.py` | Connection settings, transactions, migrations (main database and each account) |
-| `mailstudio/tenancy.py` | Accounts: their folders and public addresses, people and roles, the upgrade from one account |
-| `mailstudio/backup.py` | Backing up and restoring the whole install |
-| `mailstudio/registration.py` | Signing up, password resets and invitations by emailed link; the install's own email |
-| `mailstudio/migrations_main/` | Numbered SQL migrations for the main database |
-| `mailstudio/migrations/` | Numbered SQL migrations for each account's database |
-| `mailstudio/cli.py` | `mailstudio` command |
+| `studioapps/campaign/app.py` | Application factory |
+| `studioapps/campaign/accounts.py` | Password hashing, sessions, login throttling |
+| `studioapps/campaign/web.py` | Serves the built web app with route fallback |
+| `studioapps/campaign/api/` | Endpoints, one module per resource |
+| `studioapps/campaign/repositories/` | All SQL. Repositories never open transactions |
+| `studioapps/campaign/deps.py` | DB connection, auth, write transactions with idempotency, pagination |
+| `studioapps/campaign/schemas.py` | Request/response models and validation rules |
+| `studioapps/campaign/importer.py` | CSV import |
+| `studioapps/campaign/document.py` | Campaign document models and checks against the section library |
+| `studioapps/campaign/render.py` | Rendering, plain text and merge tags |
+| `studioapps/campaign/sections.py` | Loads `sections/` |
+| `studioapps/campaign/public.py` | Unsubscribe pages |
+| `studioapps/campaign/tokens.py` | Signed unsubscribe tokens |
+| `studioapps/campaign/mailer.py` | Message building and SMTP (test sends) |
+| `studioapps/campaign/worker.py` | The sending worker |
+| `studioapps/campaign/providers.py` | Provider interface, choosing the provider, and SMTP sending (relays and development) |
+| `studioapps/campaign/esp.py` | Postmark, Mailgun and SMTP2GO over HTTPS (standard library only), and their connection checks |
+| `studioapps/campaign/ses.py` | Amazon SES: sending, account, domain identity |
+| `studioapps/campaign/notifications.py` | SNS signature checks; SES, Postmark, Mailgun and SMTP2GO events into suppressions |
+| `studioapps/campaign/bounces.py` | The SMTP bounce mailbox: IMAP polling and DSN/ARF parsing |
+| `studioapps/campaign/domain.py` | DNS checks for the sending domain |
+| `studioapps/campaign/social.py` | Social icons, coloured on demand from `sections/social` |
+| `studioapps/campaign/images.py` | Image checks before sending, and pointing Campaign's own images at the install's address |
+| `studioapps/campaign/db.py` | Connection settings, transactions, migrations (main database and each account) |
+| `studioapps/campaign/tenancy.py` | Accounts: their folders and public addresses, people and roles, the upgrade from one account |
+| `studioapps/campaign/backup.py` | Backing up and restoring the whole install |
+| `studioapps/campaign/registration.py` | Signing up, password resets and invitations by emailed link; the install's own email |
+| `studioapps/campaign/migrations_main/` | Numbered SQL migrations for the main database |
+| `studioapps/campaign/migrations/` | Numbered SQL migrations for each account's database |
+| `studioapps/campaign/cli.py` | `campaign` command |

@@ -293,6 +293,6 @@
       "type": "array"
     }
   },
-  "title": "MailStudio campaign document",
+  "title": "Campaign document",
   "type": "object"
 }

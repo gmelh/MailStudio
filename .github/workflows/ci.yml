@@ -27,7 +27,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
-      - run: mypy mailstudio
+      - run: mypy
       - run: pytest -q
 
   web:
@@ -55,7 +55,7 @@ jobs:
       - name: Dry run, as people run it (piped into bash)
         run: |
           bash install/install.sh --dry-run --dir "$RUNNER_TEMP/ms" --domain mail.example.com < /dev/null
-          shellcheck "$RUNNER_TEMP/ms/mailstudio"
+          shellcheck "$RUNNER_TEMP/ms/campaign"
           docker compose --project-directory "$RUNNER_TEMP/ms" config --quiet
 
   addresses:

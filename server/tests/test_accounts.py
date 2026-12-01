@@ -14,13 +14,13 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import cli, tenancy
-from mailstudio.accounts import hash_password
-from mailstudio.app import create_app
-from mailstudio.auth import create_key, parse_scopes
-from mailstudio.config import Settings
-from mailstudio.db import _migrations, _statements, connect, migrate_main, transaction
-from mailstudio.worker import Workers
+from studioapps.campaign import cli, tenancy
+from studioapps.campaign.accounts import hash_password
+from studioapps.campaign.app import create_app
+from studioapps.campaign.auth import create_key, parse_scopes
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import _migrations, _statements, connect, migrate_main, transaction
+from studioapps.campaign.worker import Workers
 
 from .test_sending import FakeProvider
 
@@ -58,7 +58,7 @@ def test_setup_makes_the_administrator_and_their_account(owner: TestClient, app_
     assert me["user"]["is_admin"] is True
     assert me["account"]["name"] == "Bakery" and me["account"]["role"] == "owner"
     account_id = me["account"]["id"]
-    assert (app_settings.accounts_dir / account_id / "mailstudio.db").exists()
+    assert (app_settings.accounts_dir / account_id / "campaign.db").exists()
     assert owner.get(f"{V1}/account").json()["public_base"] == f"https://mail.example/a/{account_id}"
 
 
@@ -285,7 +285,7 @@ def _old_install(settings: Settings) -> dict[str, Any]:
     )
     conn.commit()
     conn.close()
-    from mailstudio.auth import _hash
+    from studioapps.campaign.auth import _hash
 
     conn = sqlite3.connect(settings.database_path)
     conn.execute(
@@ -305,7 +305,7 @@ def test_upgrading_a_single_account_install(tmp_path: Path) -> None:
     old = _old_install(settings)
     with TestClient(create_app(settings), base_url="https://mail.example") as client:
         (folder,) = list(settings.accounts_dir.iterdir())
-        assert (folder / "mailstudio.db").exists() and (folder / "assets").is_dir()
+        assert (folder / "campaign.db").exists() and (folder / "assets").is_dir()
         assert list(settings.backup_dir.glob("before-upgrade-to-0.9-*.db"))
 
         # The old API key still works, on the old data.

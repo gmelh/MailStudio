@@ -7,7 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from mailstudio.config import Settings
+from studioapps.campaign.config import Settings
 
 Headers = dict[str, str]
 

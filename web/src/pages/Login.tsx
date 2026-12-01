@@ -33,7 +33,7 @@ export function Login({ onDone, status }: { onDone: (session: Session) => void; 
           <p class="muted small"><Link href="/forgot">Forgotten your password?</Link></p>
         ) : (
           <p class="muted small">
-            Locked out? Someone with access to the server can run <code>mailstudio reset-password --email you@…</code>
+            Locked out? Someone with access to the server can run <code>campaign reset-password --email you@…</code>
           </p>
         )}
         {status.signup === 'open' && (

@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio.app import create_app
-from mailstudio.cli import main as cli
-from mailstudio.config import Settings
+from studioapps.campaign.app import create_app
+from studioapps.campaign.cli import main as cli
+from studioapps.campaign.config import Settings
 
 Headers = dict[str, str]
 OWNER = {"name": "Gavin", "email": "Owner@Acme.example", "password": "correct horse battery"}
@@ -114,7 +114,7 @@ def test_reset_password_command(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     set_up(client)
-    monkeypatch.setenv("MAILSTUDIO_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("CAMPAIGN_DATA_DIR", str(settings.data_dir))
     assert cli(["reset-password", "--email", "owner@acme.example"]) == 0
     new_password = capsys.readouterr().out.split("\n\n")[1].strip()
     assert client.get("/api/v1/auth/me").status_code == 401  # logged out everywhere

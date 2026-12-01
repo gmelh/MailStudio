@@ -16,19 +16,19 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import bounces, esp, mailer
-from mailstudio.config import Settings
-from mailstudio.db import connect
-from mailstudio.notifications import webhook_token
-from mailstudio.providers import Outcome, ProviderUnavailable, SmtpProvider, configured_provider
-from mailstudio.repositories import settings as settings_repo
-from mailstudio.repositories.settings import (
+from studioapps.campaign import bounces, esp, mailer
+from studioapps.campaign.config import Settings
+from studioapps.campaign.db import connect
+from studioapps.campaign.notifications import webhook_token
+from studioapps.campaign.providers import Outcome, ProviderUnavailable, SmtpProvider, configured_provider
+from studioapps.campaign.repositories import settings as settings_repo
+from studioapps.campaign.repositories.settings import (
     MailgunSettings,
     PostmarkSettings,
     RelaySettings,
     Smtp2goSettings,
 )
-from mailstudio.ses import SesProvider
+from studioapps.campaign.ses import SesProvider
 from tests.conftest import account_db
 
 Headers = dict[str, str]

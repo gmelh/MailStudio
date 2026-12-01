@@ -1,4 +1,4 @@
-# Installing MailStudio
+# Installing Campaign
 
 On a fresh Ubuntu or Debian server (1 GB of memory is plenty):
 
@@ -8,7 +8,7 @@ curl -fsSL https://getstudioapps.com/mail | sudo bash
 
 Before you run it, point an address at the server: in your domain's DNS settings add an
 **A record** for, say, `mail.yourbusiness.com` with the server's IP address. The installer
-checks it, installs Docker if needed, starts MailStudio behind [Caddy](https://caddyserver.com)
+checks it, installs Docker if needed, starts Campaign behind [Caddy](https://caddyserver.com)
 (which gets and renews the HTTPS certificate), and tells you where to create your account.
 
 Then open the address and follow **Get set up** in the app.
@@ -17,27 +17,36 @@ Then open the address and follow **Get set up** in the app.
 
 | Command | What it does |
 | --- | --- |
-| `mailstudio status` | Is it running? |
-| `mailstudio update` | Back up, get the latest version, restart. The database is migrated automatically. |
-| `mailstudio backup` | Back up the database and images to `/opt/mailstudio/backups` (also runs daily; two weeks are kept) |
-| `mailstudio restore FILE` | Put a backup back (asks first, and backs up the current data before replacing it) |
-| `mailstudio logs [app\|caddy]` | Follow the logs |
-| `mailstudio reset-password EMAIL` | For someone who's locked out |
-| `mailstudio create-api-key NAME` | A key for the API |
+| `campaign status` | Is it running? |
+| `campaign update` | Back up, get the latest version, restart. The database is migrated automatically. |
+| `campaign backup` | Back up the database and images to `/opt/campaign/backups` (also runs daily; two weeks are kept) |
+| `campaign restore FILE` | Put a backup back (asks first, and backs up the current data before replacing it) |
+| `campaign logs [app\|caddy]` | Follow the logs |
+| `campaign reset-password EMAIL` | For someone who's locked out |
+| `campaign create-api-key NAME` | A key for the API |
 
-Copy `/opt/mailstudio/backups` off the server now and then (or turn on your hosting
+Copy `/opt/campaign/backups` off the server now and then (or turn on your hosting
 provider's snapshots): a backup on the same server doesn't help if the server is lost.
 
 ## What's where
 
 ```
-/opt/mailstudio/
-  .env          your address and the image version (edit, then `mailstudio restart`)
-  compose.yml   the two containers: MailStudio and Caddy (rewritten by the installer)
+/opt/campaign/
+  .env          your address and the image version (edit, then `campaign restart`)
+  compose.yml   the two containers: Campaign and Caddy (rewritten by the installer)
   Caddyfile     HTTPS settings (rewritten by the installer)
-  data/         logins (mailstudio.db) and each account's data and images (accounts/)
+  data/         logins (campaign.db) and each account's data and images (accounts/)
   backups/      daily backups
 ```
+
+## Servers set up as MailStudio
+
+A server installed before the rename to Campaign (0.10) carries on as it is: `mailstudio
+update` moves it to Campaign, with its data, settings and backups, still in `/opt/mailstudio`.
+Releases are published under both image names so these servers keep getting them.
+
+To get the `campaign` command, run the installer again once (it finds `/opt/mailstudio` and
+stays there). `mailstudio` then still works too, and there's one daily backup, not two.
 
 ## Options
 
@@ -54,22 +63,22 @@ your data and settings.
 ### Releasing
 
 ```sh
-# 1. Set the version in server/pyproject.toml, server/mailstudio/__init__.py and web/package.json
+# 1. Set the version in server/pyproject.toml, server/studioapps/campaign/__init__.py and web/package.json
 git commit -am "Version 0.8.0" && git push
 # 2. Tag it; pushing the tag starts .github/workflows/release.yml
-git tag -a v0.8.0 -m "MailStudio 0.8.0"
+git tag -a v0.8.0 -m "Campaign 0.8.0"
 git push origin v0.8.0
 ```
 
 The release workflow runs all the checks (`ci.yml`), builds the image for amd64 and arm64,
-pushes it to `ghcr.io/studioappsorg/mailstudio` (tags `0.8.0`, `0.8`, `latest`, and from 1.0 on also
+pushes it to `ghcr.io/studioappsorg/campaign` (tags `0.8.0`, `0.8`, `latest`, and from 1.0 on also
 the major version, `1`), then creates a GitHub release with `install.sh` and its SHA-256
 checksum attached. A tag with a suffix, like `v1.0.0-rc.1`, becomes a pre-release and never
-moves `latest`. The first time, make the package public: GitHub → Packages → mailstudio →
+moves `latest`. The first time, make the package public: GitHub → Packages → campaign →
 Package settings → Change visibility.
 
 The installer runs `:latest` until 1.0. At 1.0, change `DEFAULT_IMAGE` in `install.sh` to `:1`.
-Existing installs keep the image named in their `/opt/mailstudio/.env`.
+Existing installs keep the image named in their `/opt/campaign/.env` (or `/opt/mailstudio/.env`).
 
 If a release build fails before anyone has installed it, move the tag to the fixed commit:
 `git tag -d v0.8.0 && git push origin :refs/tags/v0.8.0`, then tag and push again.

@@ -299,8 +299,11 @@
   },
   "properties": {
     "format": {
-      "const": "mailstudio-template",
-      "default": "mailstudio-template",
+      "default": "campaign-template",
+      "enum": [
+        "campaign-template",
+        "mailstudio-template"
+      ],
       "title": "Format",
       "type": "string"
     },
@@ -377,6 +380,6 @@
     "name",
     "document"
   ],
-  "title": "MailStudio email template",
+  "title": "Campaign email template",
   "type": "object"
 }

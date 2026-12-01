@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from mailstudio import tenancy
-from mailstudio.app import create_app
-from mailstudio.auth import create_key, parse_scopes
-from mailstudio.config import Place, Settings
-from mailstudio.db import connect, transaction
+from studioapps.campaign import tenancy
+from studioapps.campaign.app import create_app
+from studioapps.campaign.auth import create_key, parse_scopes
+from studioapps.campaign.config import Place, Settings
+from studioapps.campaign.db import connect, transaction
 
 
 @pytest.fixture

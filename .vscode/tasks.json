@@ -59,9 +59,9 @@
     {
       "label": "check: everything (as on GitHub)",
       "type": "shell",
-      "command": "cd server && ruff check . && ruff format --check . && mypy mailstudio && pytest -q && cd ../web && npm run typecheck && npm run build",
+      "command": "cd server && ruff check . && ruff format --check . && mypy && pytest -q && cd ../web && npm run typecheck && npm run build",
       "windows": {
-        "command": "cd server; ruff check .; if ($?) { ruff format --check . }; if ($?) { mypy mailstudio }; if ($?) { pytest -q }; if ($?) { cd ../web; npm run typecheck }; if ($?) { npm run build }"
+        "command": "cd server; ruff check .; if ($?) { ruff format --check . }; if ($?) { mypy }; if ($?) { pytest -q }; if ($?) { cd ../web; npm run typecheck }; if ($?) { npm run build }"
       },
       "options": { "cwd": "${workspaceFolder}" },
       "group": "test",

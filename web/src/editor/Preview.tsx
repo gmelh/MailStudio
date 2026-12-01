@@ -129,7 +129,7 @@ export function Preview({ document, subject, preheader, scheme, device, selected
 /**
  * The light email carries its dark palette in an `@media (prefers-color-scheme: dark)`
  * block, so mail apps in dark mode can switch to it. In the editor that block would follow
- * the computer's (or MailStudio's) dark mode and cover the light palette being edited, so
+ * the computer's (or Campaign's) dark mode and cover the light palette being edited, so
  * it's switched off: the preview always shows the palette chosen under Brand & style.
  * (The dark preview is rendered with the dark palette directly and has no such block.)
  */

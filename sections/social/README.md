@@ -1,7 +1,7 @@
 # Social icons
 
-White icon shapes, 256px on transparency, that MailStudio colours when an email uses them
-(see `server/mailstudio/social.py`): either on a coloured circle, or drawn in the colour.
+White icon shapes, 256px on transparency, that Campaign colours when an email uses them
+(see `server/studioapps/campaign/social.py`): either on a coloured circle, or drawn in the colour.
 
 They're made from **Font Awesome Free** icons by Fonticons, Inc., licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (https://fontawesome.com/license/free):
